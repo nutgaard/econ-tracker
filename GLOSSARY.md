@@ -1,0 +1,112 @@
+# Økonomitracker
+
+Personlig oversikt over formuesutvikling: månedlige saldoer på eiendeler og gjeld, og hva som driver endringene.
+
+## Språk
+
+### Balanse
+
+**Konto**:
+Én enkelt eiendel eller gjeldspost som følges over tid (f.eks. sparekonto, aksjesparekonto, boliglån).
+_Unngå_: Post, linje
+
+**Saldo**:
+Verdien av en konto på et gitt tidspunkt, målt i NOK.
+_Unngå_: Beløp, verdi (alene)
+
+**Månedsavslutning**:
+Saldoen på alle konti ved utgangen av en måned (rett før lønn siste virkedag), samlet automatisk der det er mulig.
+_Unngå_: Avregning, månedssaldo
+
+**Kilde**:
+Hvor en saldo kommer fra: hentet automatisk (bank, børs, indeks), utregnet fra beholdning og kurs, eller ført manuelt.
+
+**Nåstatus**:
+Saldoene slik de er akkurat nå, utenfor en månedsavslutning.
+_Unngå_: Nåværende, live
+
+**Eiendel**:
+Konto med positiv verdi som inngår i formuen.
+
+**Gjeld**:
+Konto med forpliktelse som trekkes fra formuen.
+_Unngå_: Lån (som samlebegrep)
+
+**Bankinnskudd**:
+Eiendeler som står som kontanter eller på bankkonto, tilgjengelig umiddelbart.
+_Unngå_: Cash, likvide midler
+
+**Finansielle investeringer**:
+Eiendeler plassert i verdipapirer eller kryptovaluta (fond, aksjesparekonto, BSU, krypto).
+_Unngå_: Likvide midler
+
+**Aksjesparekonto**:
+Konto for fond og aksjer med egne skatteregler; i denne trackeren inneholder den fondsandeler.
+_Unngå_: ASK (i brukerflaten)
+
+**Bolig**:
+Eiendel i form av egen bolig, verdsatt til estimert markedsverdi inkludert fellesgjeld.
+_Unngå_: Leilighet
+
+**Kjøpesum**:
+Prisen boligen ble kjøpt for inkludert fellesgjeld, sammen med boligprisindeksen på kjøpstidspunktet.
+
+**Boligprisindeks**:
+Eiendom Norges indeks for prisutvikling på bolig, brukt til å fremskrive boligens markedsverdi fra kjøpesummen.
+_Unngå_: Pris index eiendom
+
+**Løsøre**:
+Andre fysiske eiendeler med verdi (f.eks. elektronikk).
+_Unngå_: DIV, diverse
+
+**Fellesgjeld**:
+Boligens andel av borettslagets gjeld.
+
+**Andel av formue**:
+En kontos saldo som prosent av sum eiendeler.
+_Unngå_: Fordeling, andel (alene)
+
+**Nettoformue**:
+Sum eiendeler minus sum gjeld, til markedsverdi.
+_Unngå_: Resultat
+
+**Belåningsgrad**:
+Gjeld med pant i boligen (boliglån og fellesgjeld) delt på boligens markedsverdi.
+
+### Skatt
+
+**Formuesverdi**:
+Den skattemessige verdien av en eiendel, etter at verdsettelsesrabatt er trukket fra.
+_Unngå_: Ligningsverdi
+
+**Verdsettelsesrabatt**:
+Prosentsats som reduserer formuesverdien til en eiendelstype; den fastsettes per inntektsår, og noen eiendelstyper (f.eks. krypto) har ingen.
+
+**Skattemessig formue**:
+Sum formuesverdi av eiendeler minus gjeld, slik Skatteetaten beregner den.
+_Unngå_: Ligningsverdi
+
+### Fond
+
+**Fondsandel**:
+En enhet i et verdipapirfond.
+_Unngå_: Andel (alene)
+
+**Beholdning**:
+Antall fondsandeler eller kryptoenheter du eier av ett verdipapir på et gitt tidspunkt.
+
+**Andelskurs**:
+Verdien av én fondsandel på en gitt dag.
+_Unngå_: NAV (i brukerflaten)
+
+**Fondstransaksjon**:
+Kjøp eller salg av fondsandeler på en gitt dato til en gitt andelskurs.
+_Unngå_: Fondkjøp
+
+### Utvikling
+
+**Nettoinnskudd**:
+Innskudd minus uttak på en investeringskonto i en periode.
+
+**Avkastning**:
+Endring i saldo som ikke skyldes nettoinnskudd, altså markedsbevegelse.
