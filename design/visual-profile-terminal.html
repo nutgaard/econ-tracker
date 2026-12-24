@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="nb"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Formue – profil B · Terminal</title>
+<style>body{
+--bg:#0e1013;--top-bg:#0e1013;--surface-1:#15181d;--text-primary:#e6e8eb;--text-secondary:#8b929c;--line:#272c34;--line-soft:#1e2228;--grid:#20252c;--axis:#4a515b;--track:#232831;
+--accent:#00a888;--accent-ink:#06120f;--nav-active:#1f242b;--input-bg:#0e1013;--good:#0aac23;--pos:#2fc46a;--neg:#eb6263;
+--warn:#d28e05;--warn-ink:#140d00;--warn-bg:#1f1a0e;--warn-line:#4a3a12;--warn-text:#e9b244;--tip-bg:#e6e8eb;--tip-ink:#0e1013;
+--series-1:#338ced;--series-2:#e76624;--series-3:#00a888;--series-4:#d28e05;--series-5:#e24d8b;
+--font-body:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;--font-head:ui-monospace,"SF Mono",Menlo,Consolas,monospace;--font-big:ui-monospace,"SF Mono",Menlo,Consolas,monospace;--font-num:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+--fs:13.5px;--head-w:600;--big-w:500;--big-fs:40px;--h2-fs:.9em;--label-ls:.08em;--label-tt:uppercase;
+--r:4px;--r-sm:3px;--badge-r:3px;--logo-r:3px;--card-border:1px solid #272c34;--shadow:none;--card-pad:16px;--gap:14px;--wrap-pad:20px 20px 48px;--top-pad:10px 20px;--row-pad:7px 10px;
+}
+*{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--text-primary);font-family:var(--font-body);font-size:var(--fs);line-height:1.45;-webkit-font-smoothing:antialiased}
+.num{font-family:var(--font-num);font-variant-numeric:tabular-nums} td.num,th.num{text-align:right}
+.top{display:flex;align-items:center;gap:28px;padding:var(--top-pad);border-bottom:1px solid var(--line);background:var(--top-bg)}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--font-head);font-weight:var(--head-w);font-size:1.15em}
+.logo{width:22px;height:22px;border-radius:var(--logo-r);background:var(--accent)}
+.nav{display:flex;gap:4px}.nav a{color:var(--text-secondary);text-decoration:none;padding:6px 10px;border-radius:var(--r-sm)}
+.nav a.active{color:var(--text-primary);background:var(--nav-active)}
+.now{margin-left:auto;color:var(--text-secondary);font-size:.88em;display:flex;align-items:center;gap:8px}.dot{width:8px;height:8px;border-radius:50%;background:var(--good)}
+.wrap{max-width:1240px;margin:0 auto;padding:var(--wrap-pad);display:flex;flex-direction:column;gap:var(--gap)}
+.label{color:var(--text-secondary);font-size:.82em;letter-spacing:var(--label-ls);text-transform:var(--label-tt)}
+.hero{display:grid;grid-template-columns:1.3fr 2fr;gap:var(--gap);align-items:end}
+.big{font-family:var(--font-big);font-weight:var(--big-w);font-size:var(--big-fs);line-height:1.05;letter-spacing:-.02em;margin:6px 0}.unit{font-size:.4em;color:var(--text-secondary);font-weight:400}
+.deltas{display:flex;gap:16px;font-size:.92em}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--gap)}
+.tile{background:var(--surface-1);border:var(--card-border);border-radius:var(--r);padding:16px 18px;box-shadow:var(--shadow)}
+.mid{font-size:1.45em;font-weight:600;margin-top:4px}
+.pos{color:var(--pos)}.neg{color:var(--neg)}.muted{color:var(--text-secondary)}.small{font-size:.85em}
+.callout{display:flex;align-items:center;gap:16px;padding:14px 18px;border-radius:var(--r);background:var(--warn-bg);border:1px solid var(--warn-line)}
+.callout-icon{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--warn);color:var(--warn-ink);font-weight:700}
+.callout-text{flex:1}
+.btn{font:inherit;font-size:.92em;border-radius:var(--r-sm);padding:8px 14px;cursor:pointer;text-decoration:none;white-space:nowrap;border:1px solid transparent}
+.btn-primary{background:var(--accent);color:var(--accent-ink)}.btn-ghost{background:transparent;color:var(--text-primary);border-color:var(--line)}
+.card{background:var(--surface-1);border:var(--card-border);border-radius:var(--r);padding:var(--card-pad);box-shadow:var(--shadow)}
+.card-head{display:flex;align-items:center;gap:12px;margin-bottom:12px}.card-head h2{margin:0;font-family:var(--font-head);font-weight:var(--head-w);font-size:var(--h2-fs);flex:1}
+.seg-ctl{display:flex;border:1px solid var(--line);border-radius:var(--r-sm);overflow:hidden}.seg-ctl button{font:inherit;font-size:.85em;background:none;border:0;padding:6px 12px;color:var(--text-secondary);cursor:pointer}.seg-ctl .on{background:var(--nav-active);color:var(--text-primary)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:.86em;color:var(--text-primary);margin-bottom:8px}.lg{display:flex;align-items:center;gap:7px}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;flex:none}
+.chart svg{display:block}.grid{stroke:var(--grid);stroke-width:1}.tick{stroke:var(--axis)}.ax{fill:var(--text-secondary);font-size:11px;font-family:var(--font-num)}.xh{stroke:var(--axis);stroke-width:1}
+.chart-note{font-size:.8em;color:var(--text-secondary);margin-top:6px}
+.tbl-wrap{max-height:320px;overflow:auto;margin-top:12px}
+table{width:100%;border-collapse:collapse}th{font-weight:500;color:var(--text-secondary);font-size:.8em;text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);letter-spacing:var(--label-ls);text-transform:var(--label-tt)}
+td{padding:var(--row-pad);border-bottom:1px solid var(--line-soft);vertical-align:middle}
+.acc small{display:block;color:var(--text-secondary);font-size:.78em}
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:.78em;padding:2px 8px;border-radius:var(--badge-r);border:1px solid var(--line);color:var(--text-primary);white-space:nowrap}
+.badge-hentet span{color:var(--series-1)}.badge-utregnet span{color:var(--series-3)}.badge-manuell span{color:var(--text-secondary)}
+.hole{display:inline-flex;gap:6px;align-items:center;color:var(--warn-text);font-weight:600}.hole span{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;background:var(--warn);color:var(--warn-ink);font-size:.75em}
+.share{display:flex;align-items:center;gap:8px}.share-bar{flex:1;min-width:60px;height:6px;background:var(--track);border-radius:3px;overflow:hidden}.share-bar span{display:block;height:100%;background:var(--accent);border-radius:3px}.share-num{font-size:.82em;color:var(--text-secondary);width:44px;text-align:right;font-family:var(--font-num)}
+.grid2{display:grid;grid-template-columns:1.5fr 1fr;gap:var(--gap);align-items:start}.col{display:flex;flex-direction:column;gap:var(--gap)}
+.progress{height:4px;background:var(--track);border-radius:2px;margin-bottom:14px}.progress span{display:block;height:100%;background:var(--accent);border-radius:2px}
+.field{margin-bottom:14px}.field label{display:block;font-size:.88em;margin-bottom:6px;font-weight:500}.field-row{display:flex;gap:8px}
+.field input{flex:1;min-width:0;font:inherit;font-family:var(--font-num);padding:8px 10px;border-radius:var(--r-sm);border:1px solid var(--line);background:var(--input-bg);color:var(--text-primary)}
+.field.warn label{color:var(--warn-text)}.field.warn input{border-color:var(--warn)}
+.actions{display:flex;justify-content:space-between;margin-top:6px}
+.fund{margin-bottom:14px}.fund-head{display:flex;justify-content:space-between;font-size:.92em;margin-bottom:6px}.fund-name{font-weight:500}
+.stack{display:flex;gap:2px;height:14px}.seg{display:block;height:100%}.seg-inn{background:var(--series-1);border-radius:4px 0 0 4px}.seg-avk{background:var(--series-3);border-radius:0 4px 4px 0}
+.sw-inn{background:var(--series-1)}.sw-avk{background:var(--series-3)}
+.fund-meta{display:flex;justify-content:space-between;font-size:.8em;color:var(--text-secondary);margin-top:4px}
+.tip{position:fixed;z-index:10;pointer-events:none;background:var(--tip-bg);color:var(--tip-ink);border-radius:var(--r-sm);padding:8px 10px;font-size:.82em;box-shadow:0 6px 20px rgba(0,0,0,.18);min-width:180px}
+.tip .th{font-weight:600;margin-bottom:4px}.tip .tr{display:flex;align-items:center;gap:7px;padding:1px 0}.tip .tr span{flex:1}.tip b{font-family:var(--font-num);font-weight:500;font-variant-numeric:tabular-nums}
+@media (max-width:900px){.hero,.grid2{grid-template-columns:1fr}.nav{display:none}}
+
+.profile{max-width:1240px;margin:0 auto;padding:16px 32px 0;color:var(--text-secondary);font-size:.85em}.profile b{color:var(--text-primary)}</style></head>
+<body>
+<div class="profile"><b>Visuell profil B · Terminal</b> · Tett og presis: mørk flate, monospace-tall, mye informasjon per skjerm. Føles som et verktøy for den som vil se alt. Alle tall er fiktive.</div>
+
+<header class="top">
+  <div class="brand"><span class="logo" aria-hidden="true"></span>Formue</div>
+  <nav class="nav"><a class="active" href="#">Oversikt</a><a href="#">Månedsavslutning</a><a href="#">Fond</a><a href="#">Kontoer</a><a href="#">Innstillinger</a></nav>
+  <div class="now"><span class="dot" aria-hidden="true"></span>Nåstatus oppdatert 7. des.</div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <div class="hero-main">
+      <div class="label">Nettoformue · november 2026</div>
+      <div class="big num">2 996 500<span class="unit"> kr</span></div>
+      <div class="deltas"><span class="pos">+44 509 siste måned</span><span class="pos">+397 728 siste 12 mnd</span></div>
+    </div>
+    <div class="tiles">
+      <div class="tile"><div class="label">Skattemessig formue</div><div class="mid num">454 720</div></div>
+      <div class="tile"><div class="label">Sum gjeld</div><div class="mid num">2 145 000</div></div>
+      <div class="tile"><div class="label">Belåningsgrad</div><div class="mid num">57,8&#8239;%</div></div>
+    </div>
+  </section>
+
+  <section class="callout" role="status">
+    <div class="callout-icon" aria-hidden="true">!</div>
+    <div class="callout-text"><strong>Månedsavslutning for november er klar som utkast.</strong>
+      7 av 10 saldoer er hentet eller utregnet. 3 mangler: Sparekonto, Boliglån og boligprisindeksen (henting feilet).</div>
+    <a class="btn btn-primary" href="#guide">Fyll inn 3 hull</a>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>Utvikling</h2>
+      <div class="seg-ctl" role="group" aria-label="Periode"><button>1 år</button><button>3 år</button><button class="on">Alt</button></div>
+      <button class="btn btn-ghost" id="tbl-toggle">Vis tabell</button>
+    </div>
+    <div class="legend" id="legend"></div>
+    <div class="chart" id="chart"></div>
+    <div class="chart-note">Hull i linjene er måneder uten månedsavslutning.</div>
+    <div class="tbl-wrap" id="tbl" hidden></div>
+  </section>
+
+  <div class="grid2">
+    <section class="card">
+      <div class="card-head"><h2>Kontoer</h2><span class="muted small">november 2026</span></div>
+      <table class="accounts">
+        <thead><tr><th>Konto</th><th>Kilde</th><th class="num">Saldo</th><th class="num">Endring</th><th>Andel av formue</th></tr></thead>
+        <tbody><tr><td class='acc'>Brukskonto<small>Bankinnskudd</small></td><td><span class="badge badge-manuell"><span aria-hidden="true">✎</span> Manuell</span></td><td class='num'>24 500</td><td class='num'><span class="pos">+3 200</span></td><td><div class="share"><div class="share-bar"><span style="width:0.5%"></span></div><span class="share-num">0,5 %</span></div></td></tr>
+<tr><td class='acc'>Sparekonto<small>Bankinnskudd</small></td><td><span class="badge badge-manuell"><span aria-hidden="true">✎</span> Manuell</span></td><td class='num'><span class="hole"><span aria-hidden="true">!</span> Mangler</span></td><td class='num'><span class="muted">–</span></td><td><div class="share"><div class="share-bar"><span style="width:3.5%"></span></div><span class="share-num">3,5 %</span></div></td></tr>
+<tr><td class='acc'>Aksjesparekonto<small>Finansielle investeringer</small></td><td><span class="badge badge-utregnet"><span aria-hidden="true">ƒ</span> Utregnet</span></td><td class='num'>1 050 000</td><td class='num'><span class="pos">+37 600</span></td><td><div class="share"><div class="share-bar"><span style="width:20.5%"></span></div><span class="share-num">20,5 %</span></div></td></tr>
+<tr><td class='acc'>Fondskonto<small>Finansielle investeringer</small></td><td><span class="badge badge-utregnet"><span aria-hidden="true">ƒ</span> Utregnet</span></td><td class='num'>240 000</td><td class='num'><span class="pos">+3 900</span></td><td><div class="share"><div class="share-bar"><span style="width:4.7%"></span></div><span class="share-num">4,7 %</span></div></td></tr>
+<tr><td class='acc'>Krypto<small>Finansielle investeringer</small></td><td><span class="badge badge-utregnet"><span aria-hidden="true">ƒ</span> Utregnet</span></td><td class='num'>62 000</td><td class='num'><span class="neg">−9 800</span></td><td><div class="share"><div class="share-bar"><span style="width:1.2%"></span></div><span class="share-num">1,2 %</span></div></td></tr>
+<tr><td class='acc'>Bolig<small>Bolig</small></td><td><span class="badge badge-utregnet"><span aria-hidden="true">ƒ</span> Utregnet</span></td><td class='num'><span class="hole"><span aria-hidden="true">!</span> Mangler</span></td><td class='num'><span class="muted">–</span></td><td><div class="share"><div class="share-bar"><span style="width:69.2%"></span></div><span class="share-num">69,2 %</span></div></td></tr>
+<tr><td class='acc'>Elektronikk<small>Løsøre</small></td><td><span class="badge badge-manuell"><span aria-hidden="true">✎</span> Manuell</span></td><td class='num'>25 000</td><td class='num'><span class="muted">0</span></td><td><div class="share"><div class="share-bar"><span style="width:0.5%"></span></div><span class="share-num">0,5 %</span></div></td></tr>
+<tr><td class='acc'>Boliglån<small>Gjeld</small></td><td><span class="badge badge-manuell"><span aria-hidden="true">✎</span> Manuell</span></td><td class='num'><span class="hole"><span aria-hidden="true">!</span> Mangler</span></td><td class='num'><span class="muted">–</span></td><td><span class="muted">–</span></td></tr>
+<tr><td class='acc'>Fellesgjeld<small>Gjeld</small></td><td><span class="badge badge-hentet"><span aria-hidden="true">↓</span> Hentet</span></td><td class='num'>−900 000</td><td class='num'><span class="muted">0</span></td><td><span class="muted">–</span></td></tr>
+<tr><td class='acc'>Studielån<small>Gjeld</small></td><td><span class="badge badge-manuell"><span aria-hidden="true">✎</span> Manuell</span></td><td class='num'>−95 000</td><td class='num'><span class="pos">+1 100</span></td><td><span class="muted">–</span></td></tr></tbody>
+      </table>
+    </section>
+
+    <div class="col">
+      <section class="card" id="guide">
+        <div class="card-head"><h2>Månedsavslutning</h2><span class="muted small">Steg 1 av 3 · Bankinnskudd</span></div>
+        <div class="progress"><span style="width:33%"></span></div>
+        <div class="field">
+          <label for="f1">Sparekonto</label>
+          <div class="field-row"><input id="f1" inputmode="numeric" placeholder="Saldo i dag"><button class="btn btn-ghost reuse" data-v="180 000">Gjenbruk 180&#8239;000</button></div>
+        </div>
+        <div class="field">
+          <label for="f2">Boliglån</label>
+          <div class="field-row"><input id="f2" inputmode="numeric" placeholder="Restgjeld"><button class="btn btn-ghost reuse" data-v="1 158 200">Gjenbruk 1&#8239;158&#8239;200</button></div>
+        </div>
+        <div class="field warn">
+          <label for="f3"><span aria-hidden="true">!</span> Boligprisindeks: henting feilet</label>
+          <div class="field-row"><input id="f3" inputmode="decimal" placeholder="Indeks for november"><a class="btn btn-ghost" href="#">Åpne kilden ↗</a></div>
+        </div>
+        <div class="actions"><button class="btn btn-ghost">Tilbake</button><button class="btn btn-primary">Neste</button></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h2>Fond</h2><span class="muted small">Nettoinnskudd og avkastning</span></div>
+        <div class="legend static"><span class="lg"><i class="sw sw-inn"></i>Nettoinnskudd</span><span class="lg"><i class="sw sw-avk"></i>Avkastning</span></div>
+        <div class="fund">
+  <div class="fund-head"><span class="fund-name">Globalt indeksfond</span><span class="fund-val num">760 000</span></div>
+  <div class="stack" role="img" aria-label="Globalt indeksfond: nettoinnskudd 520 000, avkastning 240 000">
+    <span class="seg seg-inn" style="width:68.4%" data-tip="Nettoinnskudd: 520 000 kr"></span>
+    <span class="seg seg-avk" style="width:31.6%" data-tip="Avkastning: +240 000 kr (46,2 %)"></span>
+  </div>
+  <div class="fund-meta"><span>Innskudd 520 000</span><span class="pos">+240 000 (46,2 %)</span></div>
+</div>
+<div class="fund">
+  <div class="fund-head"><span class="fund-name">Teknologifond</span><span class="fund-val num">290 000</span></div>
+  <div class="stack" role="img" aria-label="Teknologifond: nettoinnskudd 180 000, avkastning 110 000">
+    <span class="seg seg-inn" style="width:23.7%" data-tip="Nettoinnskudd: 180 000 kr"></span>
+    <span class="seg seg-avk" style="width:14.5%" data-tip="Avkastning: +110 000 kr (61,1 %)"></span>
+  </div>
+  <div class="fund-meta"><span>Innskudd 180 000</span><span class="pos">+110 000 (61,1 %)</span></div>
+</div>
+<div class="fund">
+  <div class="fund-head"><span class="fund-name">Nordisk aksjefond</span><span class="fund-val num">240 000</span></div>
+  <div class="stack" role="img" aria-label="Nordisk aksjefond: nettoinnskudd 160 000, avkastning 80 000">
+    <span class="seg seg-inn" style="width:21.1%" data-tip="Nettoinnskudd: 160 000 kr"></span>
+    <span class="seg seg-avk" style="width:10.5%" data-tip="Avkastning: +80 000 kr (50,0 %)"></span>
+  </div>
+  <div class="fund-meta"><span>Innskudd 160 000</span><span class="pos">+80 000 (50,0 %)</span></div>
+</div>
+      </section>
+    </div>
+  </div>
+</main>
+<div class="tip" id="tip" hidden></div>
+
+<script>
+const DATA = {"months": ["2023-01", "2023-02", "2023-03", "2023-04", "2023-05", "2023-06", "2023-07", "2023-08", "2023-09", "2023-10", "2023-11", "2023-12", "2024-01", "2024-02", "2024-03", "2024-04", "2024-05", "2024-06", "2024-07", "2024-08", "2024-09", "2024-10", "2024-11", "2024-12", "2025-01", "2025-02", "2025-03", "2025-04", "2025-05", "2025-06", "2025-07", "2025-08", "2025-09", "2025-10", "2025-11", "2025-12", "2026-01", "2026-02", "2026-03", "2026-04", "2026-05", "2026-06", "2026-07", "2026-08", "2026-09", "2026-10", "2026-11"], "series": [{"key": "netto", "name": "Nettoformue", "values": [1508767, 1544784, 1573814, 1587855, 1609651, 1628170, 1640601, 1648697, 1688003, 1725849, 1773941, 1793174, 1825064, 1877402, 1876175, 1889600, 1974830, 2072278, null, 2119920, 2186710, 2213006, 2243540, 2261111, 2262912, 2353329, 2364339, 2389504, 2388874, 2444582, null, 2532802, 2507637, 2567676, 2598772, 2627305, 2693082, 2683226, 2710954, 2716548, 2798659, 2811831, 2844726, 2915026, 2944508, 2951991, 2996500]}, {"key": "eiend", "name": "Eiendeler", "values": [3928853, 3960086, 3981847, 3990996, 4006233, 4018327, 4027180, 4028853, 4061583, 4094128, 4137377, 4149707, 4175948, 4219945, 4212027, 4218808, 4295883, 4385364, null, 4420768, 4482773, 4503623, 4529410, 4538688, 4535901, 4621981, 4629196, 4646560, 4639648, 4686087, null, 4760515, 4729142, 4787390, 4809899, 4835534, 4896654, 4880764, 4903568, 4903955, 4981231, 4987579, 5013527, 5077227, 5099961, 5101933, 5141500]}, {"key": "gjeld", "name": "Gjeld", "values": [2420086, 2415302, 2408033, 2403141, 2396583, 2390157, 2386579, 2380156, 2373580, 2368279, 2363435, 2356532, 2350884, 2342543, 2335853, 2329208, 2321054, 2313086, null, 2300848, 2296063, 2290617, 2285870, 2277577, 2272989, 2268652, 2264858, 2257056, 2250774, 2241505, null, 2227714, 2221505, 2219714, 2211128, 2208229, 2203572, 2197538, 2192614, 2187407, 2182572, 2175748, 2168801, 2162201, 2155453, 2149943, 2145000]}, {"key": "skatt", "name": "Skattemessig formue", "values": [-577880, -546095, -527559, -520897, -511768, -489958, -483354, -478234, -444066, -414387, -378964, -370345, -344553, -313539, -318252, -284410, -238793, -159697, null, -135374, -88847, -74224, -44323, -40852, -29169, 19395, 37503, 51507, 40771, 79134, null, 139796, 146713, 184059, 199973, 216974, 251022, 244704, 261337, 273121, 331038, 343795, 370550, 404681, 420260, 421754, 454720]}, {"key": "fin", "name": "Bankinnskudd + finansielle investeringer", "values": [835307, 865771, 875020, 874198, 872232, 891852, 893144, 890411, 921220, 947000, 978376, 976208, 997769, 1016299, 1001340, 1041819, 1070697, 1148092, null, 1153226, 1194877, 1201170, 1230864, 1219528, 1231896, 1267938, 1287795, 1290750, 1266482, 1294234, null, 1339097, 1352670, 1385992, 1388691, 1400904, 1423302, 1410001, 1419538, 1429824, 1483416, 1490315, 1511460, 1529881, 1534877, 1527719, 1556500]}]};
+const css = n => getComputedStyle(document.body).getPropertyValue(n).trim();
+const fmt = v => (v < 0 ? '−' : '') + Math.round(Math.abs(v)).toLocaleString('nb-NO').replace(/\s/g, '\u202f');
+const MN = ['jan','feb','mar','apr','mai','jun','jul','aug','sep','okt','nov','des'];
+const label = s => { const [y, m] = s.split('-'); return MN[+m-1] + ' ' + y; };
+const tip = document.getElementById('tip');
+function showTip(html, x, y) { tip.innerHTML = html; tip.hidden = false;
+  const r = tip.getBoundingClientRect(); let L = x + 14, T = y + 14;
+  if (L + r.width > innerWidth - 8) L = x - r.width - 14; if (T + r.height > innerHeight - 8) T = y - r.height - 14;
+  tip.style.left = L + 'px'; tip.style.top = T + 'px'; }
+const hideTip = () => tip.hidden = true;
+
+function legend() {
+  document.getElementById('legend').innerHTML = DATA.series.map((s, i) =>
+    `<span class="lg"><i class="sw" style="background:var(--series-${i+1})"></i>${s.name}</span>`).join('');
+}
+function chart() {
+  const el = document.getElementById('chart'); const W = el.clientWidth, H = Math.max(240, Math.min(340, W * 0.42));
+  const m = {l: 56, r: 12, t: 10, b: 28}; const iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const all = DATA.series.flatMap(s => s.values).filter(v => v != null);
+  const mx = Math.ceil(Math.max(...all) / 1e6) * 1e6, mn = Math.min(0, Math.floor(Math.min(...all) / 1e6) * 1e6);
+  const n = DATA.months.length, x = i => m.l + i / (n - 1) * iw, y = v => m.t + (1 - (v - mn) / (mx - mn)) * ih;
+  let g = '';
+  for (let v = mn; v <= mx; v += 1e6) g += `<line class="grid" x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}"/><text class="ax" x="${m.l-8}" y="${y(v)+4}" text-anchor="end">${v/1e6} mill</text>`;
+  DATA.months.forEach((mo, i) => { if (mo.endsWith('-01')) g += `<text class="ax" x="${x(i)}" y="${H-8}" text-anchor="middle">${mo.slice(0,4)}</text><line class="tick" x1="${x(i)}" x2="${x(i)}" y1="${m.t+ih}" y2="${m.t+ih+4}"/>`; });
+  DATA.series.forEach((s, si) => { let d = '', pen = false;
+    s.values.forEach((v, i) => { if (v == null) { pen = false; return; } d += (pen ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1); pen = true; });
+    g += `<path d="${d}" fill="none" stroke="var(--series-${si+1})" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`; });
+  g += `<line id="xh" class="xh" y1="${m.t}" y2="${m.t+ih}" visibility="hidden"/><g id="dots"></g>`;
+  g += `<rect x="${m.l}" y="${m.t}" width="${iw}" height="${ih}" fill="transparent" id="hit"/>`;
+  el.innerHTML = `<svg width="${W}" height="${H}" role="img" aria-label="Linjegraf over formuesutvikling">${g}</svg>`;
+  const hit = el.querySelector('#hit'), xh = el.querySelector('#xh'), dots = el.querySelector('#dots');
+  hit.addEventListener('mousemove', e => { const r = el.getBoundingClientRect(); const i = Math.round((e.clientX - r.left - m.l) / iw * (n - 1));
+    if (i < 0 || i >= n) return; xh.setAttribute('x1', x(i)); xh.setAttribute('x2', x(i)); xh.setAttribute('visibility', 'visible');
+    const mo = DATA.months[i]; const has = DATA.series[0].values[i] != null;
+    dots.innerHTML = has ? DATA.series.map((s, si) => `<circle cx="${x(i)}" cy="${y(s.values[i])}" r="4.5" fill="var(--series-${si+1})" stroke="var(--surface-1)" stroke-width="2"/>`).join('') : '';
+    const rows = has ? DATA.series.map((s, si) => `<div class="tr"><i class="sw" style="background:var(--series-${si+1})"></i><span>${s.name}</span><b>${fmt(s.values[i])}</b></div>`).join('')
+                     : '<div class="tr"><span>Ingen månedsavslutning</span></div>';
+    showTip(`<div class="th">${label(mo)}</div>${rows}`, e.clientX, e.clientY); });
+  hit.addEventListener('mouseleave', () => { xh.setAttribute('visibility', 'hidden'); dots.innerHTML = ''; hideTip(); });
+}
+function table() {
+  const rows = DATA.months.map((mo, i) => `<tr><td>${label(mo)}</td>${DATA.series.map(s => `<td class="num">${s.values[i] == null ? '–' : fmt(s.values[i])}</td>`).join('')}</tr>`).reverse().join('');
+  document.getElementById('tbl').innerHTML = `<table class="data"><thead><tr><th>Måned</th>${DATA.series.map(s => `<th class="num">${s.name}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>`;
+}
+document.getElementById('tbl-toggle').onclick = e => { const t = document.getElementById('tbl'); t.hidden = !t.hidden; e.target.textContent = t.hidden ? 'Vis tabell' : 'Skjul tabell'; };
+document.querySelectorAll('.reuse').forEach(b => b.onclick = () => { b.parentElement.querySelector('input').value = b.dataset.v; });
+document.querySelectorAll('[data-tip]').forEach(s => { s.addEventListener('mousemove', e => showTip(s.dataset.tip, e.clientX, e.clientY)); s.addEventListener('mouseleave', hideTip); });
+legend(); chart(); table(); addEventListener('resize', chart);
+</script>
+</body></html>
