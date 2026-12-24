@@ -24,6 +24,7 @@ UI følger profilen «Terminal»: mørk flate, monospace for tall og overskrifte
 
 - **Rene funksjoner, tilstandsmaskiner og deklarativ kode** foretrekkes framfor imperativ kode. Domenelogikk (utregninger, utkast til månedsavslutning, guidens steg) skrives som rene funksjoner eller tilstandsmaskiner, og IO (database, nettverk, cron) holdes i et tynt lag rundt. Målet er at logikken kan dekkes av enkle enhetstester, ikke at koden skal se ut som Haskell.
 - **Komponentkomposisjon og et app-spesifikt designsystem.** Lag små komponenter som settes sammen, ikke store komponenter med mange props. Stil hører hjemme i designsystemets komponenter og tokens (se «Visuell profil»), ikke som tilfeldige stiler spredt i koden. Samme knapp lages aldri to ganger: finnes det ikke en komponent for det du trenger, lag den.
+- **Stil skrives i CSS-moduler** (`Komponent.module.css` ved siden av komponenten), og flere klasser settes sammen med `clsx`: `clsx(styles.button, styles[variant], block && styles.block)`.
 - **React-komponenter** skrives som funksjonsdeklarasjoner med destrukturerte props:
   ```tsx
   type Props = { propA: string; propB: number };
