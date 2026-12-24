@@ -1,0 +1,6 @@
+.label {
+  color: var(--text-secondary);
+  font-size: 0.82em;
+  letter-spacing: var(--label-ls);
+  text-transform: uppercase;
+}

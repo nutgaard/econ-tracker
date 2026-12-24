@@ -1,0 +1,36 @@
+# Oppsett
+
+## Lokalt
+
+```sh
+bun install
+cp .env.example .env.local   # fyll inn verdiene
+bun run db:migrate           # kjører migreringene mot DATABASE_URL
+bun run dev
+```
+
+| Kommando | Hva den gjør |
+| --- | --- |
+| `bun run test` | enhetstester (`bun test`) |
+| `bun run typecheck` | genererer rutetyper og kjører `tsc` |
+| `bun run lint` | ESLint |
+| `bun run db:generate` | lager en ny migrering fra `src/db/schema.ts` |
+| `bun run db:migrate` | kjører migreringene i `drizzle/` |
+
+CI (`.github/workflows/ci.yml`) kjører lint, typesjekk, tester og bygg på hver push og pull request.
+
+## Produksjon (Vercel + Neon)
+
+1. Importer repoet som et prosjekt på Vercel. `vercel.json` setter byggkommandoen til `bun run build:vercel`, som kjører databasemigreringene før `next build`.
+2. Legg til Neon-integrasjonen fra Vercel Marketplace og koble den til prosjektet. Den setter `DATABASE_URL`. Slå på egne databasegrener for forhåndsvisninger (preview branches), ellers kjører en forhåndsvisning migreringene mot produksjonsdatabasen.
+3. Lag en OAuth-app på GitHub (Settings → Developer settings → OAuth Apps) med callback-URL `https://<domene>/api/auth/callback/github`.
+4. Lag en OAuth-klient i Google Cloud Console (type «Web application») med redirect-URI `https://<domene>/api/auth/callback/google`.
+5. Sett miljøvariablene på Vercel: `AUTH_SECRET`, `AUTH_GITHUB_ID`, `AUTH_GITHUB_SECRET`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` og `ALLOWED_EMAILS`.
+6. Deploy. Byggloggen skal vise «Migreringene er kjørt». Migreringene kjøres før `next build`, så et bygg som feiler kan etterlate databasen et steg foran koden: migreringer må derfor være bakoverkompatible.
+7. Logg inn, og sjekk at oversikten viser «Database: Tilkoblet».
+
+## Tilgang
+
+- Bare verifiserte e-postadresser i `ALLOWED_EMAILS` slipper inn. GitHub-adressen sjekkes mot GitHubs liste over verifiserte adresser.
+- Hvitelisten sjekkes også på hver forespørsel, så en adresse som fjernes mister tilgangen så snart den nye miljøvariabelen er ute (på Vercel: etter ny deploy). Ellers varer en økt i 30 dager.
+- `src/proxy.ts` sender uinnloggede til `/login` (sider) eller svarer 401 (API-ruter). Sider og API-ruter sjekker i tillegg selv.
