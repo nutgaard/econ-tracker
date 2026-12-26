@@ -43,7 +43,7 @@ export const konto = pgTable(
     avsluttet: date("avsluttet", { mode: "string" }),
     /** Gjeld med pant i boligen (boliglån, fellesgjeld) teller med i belåningsgraden. */
     pantIBolig: boolean("pant_i_bolig").notNull().default(false),
-    /** Satt bare for en kryptokonto: beholdningen hentes fra Coinbase eller føres for hånd. */
+    /** Satt bare for en kryptokonto. Appen skriver «manuell»; «coinbase» er igjen fra tidligere automatisk henting. */
     kryptokilde: kryptokilde("kryptokilde"),
     opprettet: opprettet(),
   },
@@ -157,7 +157,7 @@ export const verdipapirkurs = pgTable(
 );
 
 /**
- * Antall BTC på en kryptokonto en dag. En hentet beholdning (fra Coinbase) og en
+ * Antall BTC på en kryptokonto en dag. En hentet beholdning (fra før) og en
  * manuell kan finnes samme dag, og den manuelle går foran (se beholdningFor).
  */
 export const kryptobeholdning = pgTable(

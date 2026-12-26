@@ -8,13 +8,16 @@ import type { Kryptokilde } from "./krypto";
  *
  * - manuell: saldoen føres for hånd.
  * - fond: beholdning fra fondstransaksjonene × andelskurs.
- * - krypto: BTC-beholdning × BTC/NOK. Beholdningen hentes eller føres (kryptokilde).
+ * - krypto: BTC-beholdning × BTC/NOK. Beholdningen føres for hånd.
  * - bolig: kjøpesum fremskrevet med boligprisindeksen.
  */
 export const KONTOTYPER = ["manuell", "fond", "krypto", "bolig"] as const;
 export type Kontotype = (typeof KONTOTYPER)[number];
 
-/** Kontotypen og, for en kryptokonto, hvor beholdningen kommer fra. */
+/**
+ * Kontotypen og, for en kryptokonto, hvor beholdningen kommer fra. Appen skriver
+ * bare «manuell»; «coinbase» kan stå på eldre kontoer og leses som en kryptokonto.
+ */
 export type Kontotypeoppsett = { kontotype: Kontotype; kryptokilde: Kryptokilde | null };
 
 /** Kilden saldoene på kontoen får: manuell, eller utregnet fra beholdning og kurs. */
@@ -28,28 +31,26 @@ export function erKryptokonto(konto: { kontotype: Kontotype }): boolean {
 }
 
 /** Ett valg i nedtrekkslisten «Kilde» på en konto. */
-export const KILDEVALG = ["manuell", "fond", "krypto-coinbase", "krypto-manuell", "bolig"] as const;
+export const KILDEVALG = ["manuell", "fond", "krypto", "bolig"] as const;
 export type Kildevalg = (typeof KILDEVALG)[number];
 
 export const KILDEVALGNAVN: Record<Kildevalg, string> = {
   manuell: "Føres manuelt",
   fond: "Utregnet: fond",
-  "krypto-coinbase": "Utregnet: krypto, beholdning fra Coinbase",
-  "krypto-manuell": "Utregnet: krypto, beholdning føres",
+  krypto: "Utregnet: krypto, beholdning føres",
   bolig: "Utregnet: boligprisindeks",
 };
 
 const VALG: Record<Kildevalg, Kontotypeoppsett> = {
   manuell: { kontotype: "manuell", kryptokilde: null },
   fond: { kontotype: "fond", kryptokilde: null },
-  "krypto-coinbase": { kontotype: "krypto", kryptokilde: "coinbase" },
-  "krypto-manuell": { kontotype: "krypto", kryptokilde: "manuell" },
+  krypto: { kontotype: "krypto", kryptokilde: "manuell" },
   bolig: { kontotype: "bolig", kryptokilde: null },
 };
 
 /** Valgene en konto i kategorien kan ha. */
 export function kildevalgFor(kategori: Kategori): Kildevalg[] {
-  if (kategori === "finansielle_investeringer") return ["manuell", "fond", "krypto-coinbase", "krypto-manuell"];
+  if (kategori === "finansielle_investeringer") return ["manuell", "fond", "krypto"];
   if (kategori === "bolig") return ["manuell", "bolig"];
   return ["manuell"];
 }
@@ -58,8 +59,7 @@ export function fraKildevalg(valg: Kildevalg): Kontotypeoppsett {
   return VALG[valg];
 }
 
-export function tilKildevalg({ kontotype, kryptokilde }: Kontotypeoppsett): Kildevalg {
-  if (kontotype === "krypto") return kryptokilde === "manuell" ? "krypto-manuell" : "krypto-coinbase";
+export function tilKildevalg({ kontotype }: Kontotypeoppsett): Kildevalg {
   return kontotype;
 }
 

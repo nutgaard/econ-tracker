@@ -2,12 +2,15 @@ import { indekskursFor, type Indekskurs } from "./indekskurs";
 import type { Kilde } from "./konto";
 import { sisteKurs } from "./kursvalg";
 
-/** Kryptokilder: hvor beholdningen på en kryptokonto kommer fra. */
+/**
+ * Kryptokilder: hvor beholdningen på en kryptokonto kommer fra. Beholdningen føres
+ * for hånd; «coinbase» står bare igjen i databaseenumet fra en tidligere automatisk henting.
+ */
 export const KRYPTOKILDER = ["coinbase", "manuell"] as const;
 export type Kryptokilde = (typeof KRYPTOKILDER)[number];
 
 /**
- * Antall BTC på en kryptokonto en dag, hentet fra Coinbase eller ført manuelt.
+ * Antall BTC på en kryptokonto en dag, ført manuelt (eldre beholdninger kan være hentet).
  * En manuell og en hentet beholdning kan finnes samme dag, og den manuelle går foran.
  */
 export type Kryptobeholdning = { kontoId: number; dato: string; antall: number; kilde: Kilde };

@@ -4,5 +4,5 @@ Historiske måneder importeres fra regnearket som de saldoene som står der. Ver
 
 ## Consequences
 
-- Rabatten for krypto rettes (krypto har ingen verdsettelsesrabatt), så den skattemessige formuen i historikken blir lavere enn i arket. Bortsett fra det skal importen gjenskape arkets summer nøyaktig, og det sjekkes mot arket.
+- Rabatten for krypto rettes (krypto har ingen verdsettelsesrabatt), så den skattemessige formuen i historikken blir høyere enn i arket: arket brukte aksjerabatten på krypto, mens appen regner krypto med full verdi. Bortsett fra det skal importen gjenskape arkets summer nøyaktig, og det sjekkes mot arket.
 - Den første kolonnen i hvert årsark er en kopi av året før, og den hoppes over. Kolonnene «End-of-year» og «Nåværende» importeres som nåstatus, med siste dag i året som dato.

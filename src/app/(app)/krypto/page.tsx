@@ -44,7 +44,7 @@ export default async function KryptoPage({ searchParams }: PageProps<"/krypto">)
       />
       <NyBeholdning kryptokontoer={kryptokontoer} iDag={dato} ugyldige={ugyldigeFor("beholdning")} />
       <NyBtcKurs sisteKurs={indekskursFor(kurser, "btc-nok", dato)} iDag={dato} ugyldige={ugyldigeFor("kurs")} />
-      <Kildehint title="Kryptokonto" valg={["krypto-coinbase", "krypto-manuell"]} />
+      <Kildehint title="Kryptokonto" valg={["krypto"]} />
     </>
   );
 }

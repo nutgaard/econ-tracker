@@ -4,7 +4,7 @@ import type { Kryptobeholdning } from "./krypto";
 
 type Beholdningsfelt = "kontoId" | "dato" | "antall";
 
-/** Leser skjemaet for en beholdning som føres for hånd, f.eks. når Coinbase ikke svarer. */
+/** Leser skjemaet for en beholdning som føres for hånd. */
 export function lesKryptobeholdning(
   felt: Record<Beholdningsfelt, string>,
 ): Lest<Kryptobeholdning, Beholdningsfelt> {
