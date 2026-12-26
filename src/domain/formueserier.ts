@@ -1,24 +1,31 @@
 import type { Tabellrad } from "./formuetabell";
 import type { Maaned } from "./maaned";
+import { trend, type Trend } from "./trend";
 import type { Maanedsresultat } from "./utregning";
+
+/** Hvilken vei serien bør gå for at formuen skal bli bedre. */
+export type GodRetning = "opp" | "ned";
 
 export type Seriedefinisjon = {
   /** Stabil nøkkel. UI-et knytter farge til nøkkelen, ikke til plassen i lista. */
   nokkel: string;
   navn: string;
+  godRetning: GodRetning;
   /** Null er et hull, f.eks. skattemessig formue uten formuesverdi for boligen. */
   verdi: (resultat: Maanedsresultat) => number | null;
 };
 
 /** Seriene i formuegrafen, i visningsrekkefølge. Ny serie = ny linje her. */
 export const FORMUESERIER: readonly Seriedefinisjon[] = [
-  { nokkel: "nettoformue", navn: "Nettoformue", verdi: (r) => r.nettoformue },
-  { nokkel: "eiendeler", navn: "Eiendeler", verdi: (r) => r.sumEiendeler },
-  { nokkel: "gjeld", navn: "Gjeld", verdi: (r) => r.sumGjeld },
-  { nokkel: "skattemessig_formue", navn: "Skattemessig formue", verdi: (r) => r.skattemessigFormue },
+  { nokkel: "nettoformue", navn: "Nettoformue", godRetning: "opp", verdi: (r) => r.nettoformue },
+  { nokkel: "eiendeler", navn: "Eiendeler", godRetning: "opp", verdi: (r) => r.sumEiendeler },
+  // Gjeld er en positiv sum, så nedgang er bra for formuen.
+  { nokkel: "gjeld", navn: "Gjeld", godRetning: "ned", verdi: (r) => r.sumGjeld },
+  { nokkel: "skattemessig_formue", navn: "Skattemessig formue", godRetning: "opp", verdi: (r) => r.skattemessigFormue },
   {
     nokkel: "bank_og_finans",
     navn: "Bankinnskudd + finansielle investeringer",
+    godRetning: "opp",
     verdi: (r) => r.sumPerKategori.bankinnskudd + r.sumPerKategori.finansielle_investeringer,
   },
 ];
@@ -26,8 +33,11 @@ export const FORMUESERIER: readonly Seriedefinisjon[] = [
 export type Serie = {
   nokkel: string;
   navn: string;
+  godRetning: GodRetning;
   /** Én verdi per måned. Null er et hull: måneden har ingen månedsavslutning eller mangler grunnlag. */
   verdier: (number | null)[];
+  /** Fraværende (null) når perioden har færre enn 3 punkter. */
+  trend: { helePerioden: Trend | null };
 };
 
 export type Formueserier = { maaneder: Maaned[]; serier: Serie[] };
@@ -39,10 +49,9 @@ export function formueserier(
 ): Formueserier {
   return {
     maaneder: rader.map((r) => r.maaned),
-    serier: definisjoner.map(({ nokkel, navn, verdi }) => ({
-      nokkel,
-      navn,
-      verdier: rader.map((r) => (r.resultat ? verdi(r.resultat) : null)),
-    })),
+    serier: definisjoner.map(({ nokkel, navn, godRetning, verdi }) => {
+      const verdier = rader.map((r) => (r.resultat ? verdi(r.resultat) : null));
+      return { nokkel, navn, godRetning, verdier, trend: { helePerioden: trend(verdier) } };
+    }),
   };
 }
