@@ -11,6 +11,7 @@ export type Henter = (url: string, init?: RequestInit) => Promise<Response>;
  * Felles kontrakt for alle kildeadaptere som henter kurser. En adapter kaster
  * når kilden ikke kan brukes. Det blir da et hull som kan fylles manuelt.
  */
+// eslint-disable-next-line @typescript-eslint/consistent-type-definitions -- adapterkontrakt
 export interface Kursadapter {
   /** Kort navn til logg og feilmeldinger. */
   readonly navn: string;
