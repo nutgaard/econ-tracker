@@ -1,9 +1,11 @@
 import "server-only";
-import { asc, eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import type { Bolig, Indeksverdi } from "@/domain/bolig";
+import { indeksverdier } from "@/domain/indekskurs";
 import type { Maaned } from "@/domain/maaned";
 import { db } from ".";
-import { bolig, boligprisindeks, konto } from "./schema";
+import { fjernIndekskurser, hentIndekskurser, lagreIndekskurs } from "./kurser";
+import { bolig, konto } from "./schema";
 
 export async function hentBoliger(): Promise<Bolig[]> {
   return db().select().from(bolig);
@@ -23,24 +25,17 @@ export async function lagreBolig(ny: Bolig): Promise<void> {
   ]);
 }
 
-/**
- * Boligprisindeksen per måned, eldste først. Når indekser hentes (#7), er det
- * denne funksjonen som bytter kilde. Formen på svaret er den samme.
- */
+/** Boligprisindeksen per måned, eldste først. En manuell verdi går foran en hentet. */
 export async function hentBoligprisindekser(): Promise<Indeksverdi[]> {
-  return db()
-    .select({ maaned: boligprisindeks.maned, verdi: boligprisindeks.verdi })
-    .from(boligprisindeks)
-    .orderBy(asc(boligprisindeks.maned));
+  return indeksverdier(await hentIndekskurser("boligprisindeks"), "boligprisindeks");
 }
 
+/** Fører indeksen for en måned manuelt. Den går foran en hentet verdi for samme måned. */
 export async function lagreBoligprisindeks(maaned: Maaned, verdi: number): Promise<void> {
-  await db()
-    .insert(boligprisindeks)
-    .values({ maned: maaned, verdi, kilde: "manuell" })
-    .onConflictDoUpdate({ target: boligprisindeks.maned, set: { verdi: sql`excluded.verdi`, kilde: sql`excluded.kilde` } });
+  await lagreIndekskurs({ indeks: "boligprisindeks", dato: `${maaned}-01`, verdi, kilde: "manuell" });
 }
 
+/** Fjerner indeksen for måneden. En hentet verdi kommer tilbake ved neste henting. */
 export async function fjernBoligprisindeks(maaned: Maaned): Promise<void> {
-  await db().delete(boligprisindeks).where(eq(boligprisindeks.maned, maaned));
+  await fjernIndekskurser("boligprisindeks", `${maaned}-01`);
 }

@@ -6,8 +6,11 @@ export type Access = "allow" | "login" | "unauthorized";
 
 export const LOGIN_PATH = "/login";
 
-/** Stier som må være åpne for at man skal kunne logge inn. */
-const PUBLIC_PREFIXES = [LOGIN_PATH, "/api/auth"];
+/** Vercel Cron sender ingen økt. Cron-rutene sjekker selv CRON_SECRET (se cron.ts). */
+export const CRON_PATH = "/api/cron";
+
+/** Stier som må være åpne: innlogging og cron-rutene. */
+const PUBLIC_PREFIXES = [LOGIN_PATH, "/api/auth", CRON_PATH];
 
 const isUnder = (pathname: string, prefix: string) =>
   pathname === prefix || pathname.startsWith(`${prefix}/`);

@@ -31,3 +31,10 @@ describe("decideAccess", () => {
     expect(decideAccess("/api/health", true)).toBe("allow");
   });
 });
+
+describe("decideAccess for cron", () => {
+  test("slipper cron-rutene gjennom proxyen, siden de sjekker hemmeligheten selv", () => {
+    expect(decideAccess("/api/cron/daily", false)).toBe("allow");
+    expect(decideAccess("/api/cronx", false)).toBe("unauthorized");
+  });
+});

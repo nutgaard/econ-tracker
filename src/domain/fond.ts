@@ -1,5 +1,6 @@
 import type { Kilde } from "./konto";
 import type { AvslutningForTabell } from "./formuetabell";
+import { sisteKurs } from "./kursvalg";
 import { sisteDagIMaaned, type Maaned } from "./maaned";
 import type { SaldoForUtregning } from "./utregning";
 
@@ -55,17 +56,12 @@ const sum = (tall: readonly number[]) => tall.reduce((a, b) => a + b, 0);
 /** Avrunder til hele øre, så flyttallsstøy ikke havner i saldoen. */
 const tilOere = (belop: number) => Math.round(belop * 100) / 100;
 
-/** Hvilken kurs som vinner når flere er ført samme dag: en manuell overstyring går foran. */
-const KILDEPRIORITET: Record<Kilde, number> = { manuell: 2, hentet: 1, utregnet: 0 };
-
-const erNyere = (k: Kurs, beste: Kurs) =>
-  k.dato > beste.dato || (k.dato === beste.dato && KILDEPRIORITET[k.kilde] > KILDEPRIORITET[beste.kilde]);
-
-/** Den siste andelskursen på eller før datoen. */
+/** Den siste andelskursen på eller før datoen, med manuell foran hentet samme dag. */
 export function kursFor(kurser: readonly Kurs[], verdipapirId: number, dato: string): Kurs | null {
-  return kurser
-    .filter((k) => k.verdipapirId === verdipapirId && k.dato <= dato)
-    .reduce<Kurs | null>((beste, k) => (beste === null || erNyere(k, beste) ? k : beste), null);
+  return sisteKurs(
+    kurser.filter((k) => k.verdipapirId === verdipapirId),
+    dato,
+  );
 }
 
 const prosent = (avkastning: number | null, nettoinnskudd: number) =>

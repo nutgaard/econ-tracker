@@ -6,8 +6,8 @@ import type { SaldoForUtregning } from "./utregning";
 export type Bolig = { kontoId: number; kjopesum: number; indeksVedKjop: number };
 
 /**
- * Boligprisindeksen for en måned. Føres manuelt i v1. Når indeksen hentes (#7),
- * kommer verdien fra en kurs for indeksen i stedet, med samme form.
+ * Boligprisindeksen for en måned, hentet eller ført manuelt. Lages fra
+ * indekskursene med indeksverdier() (manuell går foran hentet).
  */
 export type Indeksverdi = { maaned: Maaned; verdi: number };
 

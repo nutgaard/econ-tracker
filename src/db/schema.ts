@@ -13,10 +13,12 @@ import {
   timestamp,
   unique,
 } from "drizzle-orm/pg-core";
+import { INDEKSER } from "../domain/indekskurs";
 import { KATEGORIER, KILDER } from "../domain/konto";
 
 export const kategori = pgEnum("kategori", KATEGORIER);
 export const kilde = pgEnum("kilde", KILDER);
+export const indeks = pgEnum("indeks", INDEKSER);
 
 const manedFormat = (kolonne: unknown) => sql`${kolonne} ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'`;
 
@@ -148,8 +150,30 @@ export const bolig = pgTable("bolig", {
 });
 
 /**
- * Boligprisindeksen per måned, ført manuelt i v1. Når indekser hentes, kan
- * verdiene flyttes til en felles kurstabell (kurs for verdipapir eller indeks).
+ * Kursen på en indeks (BTC/NOK, boligprisindeksen) en dag. Kurser for verdipapirer
+ * ligger i verdipapirkurs. En manuell og en hentet kurs kan finnes samme dag, og
+ * den manuelle går foran. Boligprisindeksen er månedlig og dateres den første.
+ */
+export const indekskurs = pgTable(
+  "indekskurs",
+  {
+    id: serial("id").primaryKey(),
+    indeks: indeks("indeks").notNull(),
+    dato: date("dato", { mode: "string" }).notNull(),
+    verdi: numeric("verdi", { precision: 16, scale: 6, mode: "number" }).notNull(),
+    kilde: kilde("kilde").notNull(),
+    oppdatert: timestamp("oppdatert", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique("indekskurs_indeks_dato_kilde").on(t.indeks, t.dato, t.kilde),
+    check("indekskurs_positiv", sql`${t.verdi} > 0`),
+  ],
+);
+
+/**
+ * Utgått: boligprisindeksen ligger nå i indekskurs (migrering 0004 kopierte
+ * radene). Tabellen står igjen så en eldre versjon av koden virker til den
+ * fjernes i en senere migrering.
  */
 export const boligprisindeks = pgTable(
   "boligprisindeks",

@@ -27,8 +27,8 @@ function NyttVerdipapir() {
         <Field label="Navn">
           <Input name="navn" placeholder="F.eks. Globalt indeksfond" required />
         </Field>
-        <Field label="Identifikator">
-          <Input name="identifikator" placeholder="Ticker eller ISIN" required />
+        <Field label="Euronext-ticker">
+          <Input name="identifikator" placeholder="ISIN.SYMBOL-WOMF" required />
         </Field>
         <Button variant="ghost">Registrer</Button>
       </Row>
