@@ -26,6 +26,7 @@
     "server-only": "^0.0.1"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
     "@types/bun": "^1.5.0",
     "@types/node": "^20",
     "@types/react": "^19",
@@ -34,7 +35,8 @@
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
     "exceljs": "^4.4.0",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vercel": "^69.10.0"
   },
   "packageManager": "bun@1.4.5",
   "ignoreScripts": [
