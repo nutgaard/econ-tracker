@@ -29,6 +29,8 @@ CI (`.github/workflows/ci.yml`) kjører lint, typesjekk, tester og bygg på hver
 6. Deploy. Byggloggen skal vise «Migreringene er kjørt». Migreringene kjøres før `next build`, så et bygg som feiler kan etterlate databasen et steg foran koden: migreringer må derfor være bakoverkompatible.
 7. Logg inn, og sjekk at oversikten viser «Database: Tilkoblet».
 
+Forhåndsvisninger (preview-deployer) kan ikke logge inn: auth-variablene og OAuth-callbackene er satt bare for produksjon. Test innlogget lokalt eller i produksjon.
+
 ## Tilgang
 
 - Bare verifiserte e-postadresser i `ALLOWED_EMAILS` slipper inn. GitHub-adressen sjekkes mot GitHubs liste over verifiserte adresser.
@@ -46,6 +48,7 @@ CI (`.github/workflows/ci.yml`) kjører lint, typesjekk, tester og bygg på hver
 - Kryptobeholdning: BTC-beholdningen hentes ikke automatisk, men føres på `/krypto`. Saldoen på kryptokontoen regnes ut som siste førte beholdning × BTC/NOK på siste virkedag i måneden.
 - Utkast til månedsavslutning: etter hentingen lager jobben utkastet for forrige måned på nytt, med kursene fra siste virkedag (norske helligdager, julaften og nyttårsaften regnes ikke som virkedager). Hentede og utregnede saldoer lagres, mens saldoer du har ført eller overstyrt, står urørt. Utfallet per kilde lagres i `kildestatus`, så et hull kan vise lenke og feilmelding. Se ADR 0004.
 - Kjør lokalt: `curl -H "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/cron/daily`.
+- Kjør i produksjon uten å vente: Vercel → prosjektet → Settings → Cron Jobs → Run.
 
 ## Import fra regnearket
 
