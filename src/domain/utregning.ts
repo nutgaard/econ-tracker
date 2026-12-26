@@ -13,6 +13,8 @@ export type KontoForUtregning = {
   pantIBolig?: boolean;
   /** Eiendelstype for verdsettelsesrabatt. Mangler den, regnes saldoen med full verdi. */
   eiendelstype?: string | null;
+  /** Kryptokontoer får aldri verdsettelsesrabatt i skattemessig formue. */
+  kryptokonto?: boolean;
 };
 
 /** Gjeld lagres som positivt beløp og trekkes fra i utregningene. */

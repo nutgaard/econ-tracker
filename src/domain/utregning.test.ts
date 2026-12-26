@@ -251,6 +251,16 @@ describe("beregnMaaned: skattemessig formue", () => {
     expect(resultat.skattemessigFormue).toBe(135_000);
   });
 
+  test("en kryptokonto regnes med full verdi selv om eiendelstypen har en sats", () => {
+    const resultat = beregnMaaned({
+      maaned: "2024-06",
+      kontoer: [{ ...konto(2, "finansielle_investeringer"), eiendelstype: "aksjefond", kryptokonto: true }],
+      saldoer: [saldo(2, 10_000)],
+      skattegrunnlag: { verdsettelsesrabatter, formuesverdier },
+    });
+    expect(resultat.skattemessigFormue).toBe(10_000);
+  });
+
   test("sats fra et senere år brukes ikke", () => {
     const resultat = beregnMaaned({
       maaned: "2022-06",

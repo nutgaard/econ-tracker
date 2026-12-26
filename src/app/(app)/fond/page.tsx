@@ -27,7 +27,7 @@ export default async function FondPage({ searchParams }: PageProps<"/fond">) {
   ]);
   const dato = iDag();
   const fondskontoer = kontoer.filter((k) => k.fondskonto && !k.avsluttet);
-  const kandidater = kontoer.filter((k) => !k.fondskonto && !k.avsluttet && k.kategori === "finansielle_investeringer");
+  const kandidater = kontoer.filter((k) => !k.fondskonto && k.kryptokilde === null && !k.avsluttet && k.kategori === "finansielle_investeringer");
   const fondsnavn = new Map(verdipapirer.map((v) => [v.id, v.navn]));
   const kontonavn = new Map(kontoer.map((k) => [k.id, k.navn]));
 

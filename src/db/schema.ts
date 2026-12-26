@@ -15,10 +15,12 @@ import {
 } from "drizzle-orm/pg-core";
 import { INDEKSER } from "../domain/indekskurs";
 import { KATEGORIER, KILDER } from "../domain/konto";
+import { KRYPTOKILDER } from "../domain/krypto";
 
 export const kategori = pgEnum("kategori", KATEGORIER);
 export const kilde = pgEnum("kilde", KILDER);
 export const indeks = pgEnum("indeks", INDEKSER);
+export const kryptokilde = pgEnum("kryptokilde", KRYPTOKILDER);
 
 const manedFormat = (kolonne: unknown) => sql`${kolonne} ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'`;
 
@@ -39,6 +41,11 @@ export const konto = pgTable("konto", {
   fondskonto: boolean("fondskonto").notNull().default(false),
   /** Gjeld med pant i boligen (boliglån, fellesgjeld) teller med i belåningsgraden. */
   pantIBolig: boolean("pant_i_bolig").notNull().default(false),
+  /**
+   * Satt for en kryptokonto: saldoen regnes ut som BTC-beholdning × BTC/NOK, og
+   * beholdningen hentes fra Coinbase («coinbase») eller føres for hånd («manuell»).
+   */
+  kryptokilde: kryptokilde("kryptokilde"),
   opprettet: opprettet(),
 });
 
@@ -137,6 +144,28 @@ export const verdipapirkurs = pgTable(
   (t) => [
     unique("verdipapirkurs_verdipapir_dato_kilde").on(t.verdipapirId, t.dato, t.kilde),
     check("verdipapirkurs_positiv", sql`${t.verdi} > 0`),
+  ],
+);
+
+/**
+ * Antall BTC på en kryptokonto en dag. En hentet beholdning (fra Coinbase) og en
+ * manuell kan finnes samme dag, og den manuelle går foran (se beholdningFor).
+ */
+export const kryptobeholdning = pgTable(
+  "kryptobeholdning",
+  {
+    id: serial("id").primaryKey(),
+    kontoId: integer("konto_id")
+      .notNull()
+      .references(() => konto.id, { onDelete: "cascade" }),
+    dato: date("dato", { mode: "string" }).notNull(),
+    antall: numeric("antall", { precision: 20, scale: 8, mode: "number" }).notNull(),
+    kilde: kilde("kilde").notNull(),
+    oppdatert: timestamp("oppdatert", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique("kryptobeholdning_konto_dato_kilde").on(t.kontoId, t.dato, t.kilde),
+    check("kryptobeholdning_ikke_negativ", sql`${t.antall} >= 0`),
   ],
 );
 

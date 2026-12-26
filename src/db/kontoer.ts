@@ -41,5 +41,6 @@ export function tilUtregning(k: Konto): KontoForUtregning {
     fraMaaned: k.opprettet.toISOString().slice(0, 7),
     pantIBolig: k.pantIBolig,
     eiendelstype: k.eiendelstype,
+    kryptokonto: k.kryptokilde !== null,
   };
 }

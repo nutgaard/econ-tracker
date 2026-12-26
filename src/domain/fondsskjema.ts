@@ -3,19 +3,19 @@ import type { Fondstransaksjon, Kurs } from "./fond";
 
 export type Lest<T, Felt extends string> = { type: "ok"; verdi: T } | { type: "feil"; ugyldige: Felt[] };
 
-type Leser = (tekst: string) => number | string | null;
+export type Leser = (tekst: string) => number | string | null;
 
 const DATO = /^\d{4}-\d{2}-\d{2}$/;
 
-const id: Leser = (tekst) => (/^[1-9]\d*$/.test(tekst.trim()) ? Number(tekst) : null);
+export const id: Leser = (tekst) => (/^[1-9]\d*$/.test(tekst.trim()) ? Number(tekst) : null);
 
 /** En dato som finnes i kalenderen, så «2025-02-30» avvises. */
-const dato: Leser = (tekst) => {
+export const dato: Leser = (tekst) => {
   const tid = Date.parse(`${tekst}T00:00:00Z`);
   return DATO.test(tekst) && !Number.isNaN(tid) && new Date(tid).toISOString().startsWith(tekst) ? tekst : null;
 };
 
-const tall =
+export const tall =
   (gyldig: (n: number) => boolean): Leser =>
   (tekst) => {
     const lest = lesBelop(tekst);
@@ -23,7 +23,7 @@ const tall =
   };
 
 /** Leser feltene i rekkefølgen leserne står, og samler opp alle som er ugyldige. */
-function lesFelt<Felt extends string>(
+export function lesFelt<Felt extends string>(
   lesere: Record<Felt, Leser>,
   felt: Record<Felt, string>,
 ): Lest<Record<Felt, number | string>, Felt> {

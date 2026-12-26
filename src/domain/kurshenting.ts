@@ -7,8 +7,11 @@ export type Kursmaal = { verdipapirId: number } | { indeks: Indeks };
 
 export type Hentejobb = { maal: Kursmaal; kilde: Kurskilde };
 
+/** Hva en henting gjelder: en kurs eller beholdningen på en konto. */
+export type Hentemaal = Kursmaal | { kontoId: number };
+
 /** En kilde som ikke kunne brukes. Blir et hull som kan fylles manuelt. */
-export type Hentefeil = { maal: Kursmaal; kilde: string; lenke: string; melding: string };
+export type Hentefeil = { maal: Hentemaal; kilde: string; lenke: string; melding: string };
 
 export type Kurshentingsresultat = {
   verdipapirkurser: Kurs[];
@@ -43,7 +46,7 @@ export function planleggKurshenting({ verdipapirer, andelskurs, indekser }: Plan
   ];
 }
 
-const feilmelding = (grunn: unknown) => (grunn instanceof Error ? grunn.message : String(grunn));
+export const feilmelding = (grunn: unknown) => (grunn instanceof Error ? grunn.message : String(grunn));
 
 /** Samler utfallet av hver jobb til kurser som skal lagres og feil som skal logges. */
 export function samleKursresultater(

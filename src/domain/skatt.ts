@@ -40,7 +40,7 @@ type Input = {
 
 /**
  * Sum formuesverdi minus gjeld. Bolig regnes med formuesverdien, andre eiendeler
- * med saldoen fratrukket verdsettelsesrabatten. Null når en bolig med saldo
+ * med saldoen fratrukket verdsettelsesrabatten (krypto uten rabatt). Null når en bolig med saldo
  * mangler formuesverdi.
  */
 export function skattemessigFormue({ maaned, kontoer, saldoer, skattegrunnlag }: Input): number | null {
@@ -54,6 +54,7 @@ export function skattemessigFormue({ maaned, kontoer, saldoer, skattegrunnlag }:
       const formuesverdi = sisteKjente(skattegrunnlag.formuesverdier.filter((f) => f.kontoId === s.kontoId), aar);
       return formuesverdi ? formuesverdi.verdi : null;
     }
+    if (konto.kryptokonto) return s.belop;
     return s.belop * (1 - satsFor(skattegrunnlag.verdsettelsesrabatter, konto.eiendelstype, aar));
   });
   if (verdier.some((v) => v === null)) return null;
