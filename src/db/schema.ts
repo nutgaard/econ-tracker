@@ -119,11 +119,15 @@ export const fondstransaksjon = pgTable(
     dato: date("dato", { mode: "string" }).notNull(),
     antall: numeric("antall", { precision: 20, scale: 6, mode: "number" }).notNull(),
     andelskurs: numeric("andelskurs", { precision: 16, scale: 6, mode: "number" }).notNull(),
+    /**
+     * Satt for transaksjoner fra importen, så regnearket kan importeres på nytt
+     * uten duplikater. Null for transaksjoner ført i appen, så to like kjøp samme
+     * dag kan føres.
+     */
+    importnokkel: text("importnokkel").unique("fondstransaksjon_importnokkel"),
     opprettet: opprettet(),
   },
   (t) => [
-    /** Naturlig nøkkel, så importen fra regnearket kan kjøres på nytt uten duplikater. */
-    unique("fondstransaksjon_naturlig_nokkel").on(t.kontoId, t.verdipapirId, t.dato, t.antall, t.andelskurs),
     check("fondstransaksjon_antall_ikke_null", sql`${t.antall} <> 0`),
     check("fondstransaksjon_andelskurs_positiv", sql`${t.andelskurs} > 0`),
     index("fondstransaksjon_konto_idx").on(t.kontoId),
@@ -202,23 +206,6 @@ export const indekskurs = pgTable(
     unique("indekskurs_indeks_dato_kilde").on(t.indeks, t.dato, t.kilde),
     check("indekskurs_positiv", sql`${t.verdi} > 0`),
   ],
-);
-
-/**
- * Utgått: boligprisindeksen ligger nå i indekskurs (migrering 0004 kopierte
- * radene). Tabellen står igjen så en eldre versjon av koden virker til den
- * fjernes i en senere migrering.
- */
-export const boligprisindeks = pgTable(
-  "boligprisindeks",
-  {
-    id: serial("id").primaryKey(),
-    /** Måned på formen «ÅÅÅÅ-MM». */
-    maned: text("maned").notNull().unique(),
-    verdi: numeric("verdi", { precision: 12, scale: 4, mode: "number" }).notNull(),
-    kilde: kilde("kilde").notNull().default("manuell"),
-  },
-  (t) => [check("boligprisindeks_maned_format", manedFormat(t.maned))],
 );
 
 /** Formuesverdien på en bolig for et inntektsår, ført fra skattemeldingen. */

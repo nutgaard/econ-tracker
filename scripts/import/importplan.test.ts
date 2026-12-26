@@ -176,7 +176,7 @@ describe("lagImportplan: fondstransaksjoner", () => {
   test("alle transaksjonene føres på fondskontoen med verdipapirets identifikator", () => {
     const p = plan(lagImportplan([], fond, oppsett));
     expect(p.verdipapirer).toEqual(fond.verdipapirer);
-    expect(p.fondstransaksjoner).toEqual([
+    expect(p.fondstransaksjoner.map(({ importnokkel: _, ...t }) => t)).toEqual([
       { konto: "Mine fond", identifikator: "NO0000000001.ALFA-WOMF", dato: "2030-02-03", antall: 10.123457, andelskurs: 100 },
       { konto: "Mine fond", identifikator: "NO0000000001.ALFA-WOMF", dato: "2030-03-03", antall: -2, andelskurs: 110 },
     ]);
@@ -186,6 +186,19 @@ describe("lagImportplan: fondstransaksjoner", () => {
       eiendelstype: "aksjefond",
       kontotype: "fond",
     });
+  });
+
+  test("to like kjøp samme dag får hver sin importnøkkel, så begge importeres", () => {
+    const like = { ...fond, transaksjoner: [fond.transaksjoner[0], { ...fond.transaksjoner[0], rad: 3 }] };
+    const nokler = plan(lagImportplan([], like, oppsett)).fondstransaksjoner.map((t) => t.importnokkel);
+    expect(new Set(nokler).size).toBe(2);
+  });
+
+  test("importnøkkelen er den samme når arket importeres på nytt, også om rader er satt inn foran", () => {
+    const nokler = (f: Fondskjopsark) => plan(lagImportplan([], f, oppsett)).fondstransaksjoner.map((t) => t.importnokkel);
+    const nyRadForan = { rad: 2, dato: "2030-01-05", fond: "Alfa Indeks", antall: 1, andelskurs: 90 };
+    const flyttet = { ...fond, transaksjoner: [nyRadForan, ...fond.transaksjoner.map((t) => ({ ...t, rad: t.rad + 1 }))] };
+    expect(nokler(flyttet).slice(1)).toEqual(nokler(fond));
   });
 
   test("et fond uten identifikator gir feil", () => {

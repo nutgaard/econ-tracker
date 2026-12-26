@@ -125,9 +125,10 @@ export async function skrivImport(database: Database, plan: Importplan): Promise
                 dato: t.dato,
                 antall: t.antall,
                 andelskurs: t.andelskurs,
+                importnokkel: t.importnokkel,
               })),
             )
-            .onConflictDoNothing()
+            .onConflictDoNothing({ target: fondstransaksjon.importnokkel })
             .returning({ id: fondstransaksjon.id })
         : [];
     return {

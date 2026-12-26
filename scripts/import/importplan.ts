@@ -17,6 +17,8 @@ export type FondstransaksjonImport = {
   dato: string;
   antall: number;
   andelskurs: number;
+  /** Stabil nøkkel for transaksjonen, så en ny import ikke gir duplikater (se importnokler). */
+  importnokkel: string;
 };
 
 /** Alt importen skal skrive, uten database-id-er. */
@@ -115,6 +117,22 @@ function kursadvarsler(transaksjoner: readonly Fondskjop[]): string[] {
   });
 }
 
+/**
+ * Nøkkelen er innholdet i raden og hvilken forekomst av like rader den er. Den
+ * endres ikke når rader settes inn andre steder i arket, og to like kjøp samme
+ * dag får hver sin nøkkel, så begge importeres.
+ */
+function medImportnokler(transaksjoner: readonly Omit<FondstransaksjonImport, "importnokkel">[]): FondstransaksjonImport[] {
+  return transaksjoner.reduce<{ sett: Map<string, number>; ut: FondstransaksjonImport[] }>(
+    ({ sett, ut }, t) => {
+      const innhold = ["regneark", t.konto, t.identifikator, t.dato, t.antall, t.andelskurs].join("|");
+      const nr = (sett.get(innhold) ?? 0) + 1;
+      return { sett: sett.set(innhold, nr), ut: [...ut, { ...t, importnokkel: `${innhold}|${nr}` }] };
+    },
+    { sett: new Map(), ut: [] },
+  ).ut;
+}
+
 function fondstransaksjoner(
   oppsett: Oppsett,
   fond: Fondskjopsark,
@@ -129,12 +147,14 @@ function fondstransaksjoner(
   const utenId = unike(rettet.filter((t) => !identifikator.has(t.fond)).map((t) => t.fond));
   const konto = kontonavn(oppsett, oppsett.fondskonto);
   return {
-    verdier: rettet.flatMap((t) => {
-      const id = identifikator.get(t.fond);
-      return id
-        ? [{ konto, identifikator: id, dato: t.dato, antall: avrund(t.antall, 6), andelskurs: avrund(t.andelskurs, 6) }]
-        : [];
-    }),
+    verdier: medImportnokler(
+      rettet.flatMap((t) => {
+        const id = identifikator.get(t.fond);
+        return id
+          ? [{ konto, identifikator: id, dato: t.dato, antall: avrund(t.antall, 6), andelskurs: avrund(t.andelskurs, 6) }]
+          : [];
+      }),
+    ),
     feil: [
       ...utenId.map((f) => `Fondet «${f}» har ingen identifikator i fondsoversiktene`),
       ...bom.map((r) => `Rettelsen for «${r.fond}» ${r.dato} treffer ingen transaksjon`),

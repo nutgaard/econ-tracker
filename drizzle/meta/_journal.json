@@ -71,6 +71,13 @@
       "when": 1798288776832,
       "tag": "0009_fjern_konto_kilde",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798289087389,
+      "tag": "0010_importnokkel_og_fjern_boligprisindeks",
+      "breakpoints": true
     }
   ]
 }
