@@ -1,4 +1,4 @@
-import { SISTE_MAANEDER, type Formueserier } from "@/domain/formueserier";
+import type { Formueserier } from "@/domain/formueserier";
 import { Card } from "@/ui/Card";
 import { LineChart } from "@/ui/LineChart";
 import { Muted } from "@/ui/Muted";
@@ -16,7 +16,7 @@ const SERIEFARGE: Record<string, string> = {
 type Props = { data: Formueserier };
 
 /** Linjegraf over formuesutviklingen, med hull der månedsavslutning mangler, og trenden per serie. */
-export function Utvikling({ data: { maaneder, serier } }: Props) {
+export function Utvikling({ data: { maaneder, serier, siste12ErEgen } }: Props) {
   const farget = serier.map((s) => ({ ...s, farge: SERIEFARGE[s.nokkel] ?? "var(--text-secondary)" }));
   return (
     <Card title="Utvikling">
@@ -30,7 +30,7 @@ export function Utvikling({ data: { maaneder, serier } }: Props) {
             label="Linjegraf over formuesutvikling"
             gapLabel="Ingen månedsavslutning"
           />
-          <Trendtabell serier={farget} visSiste12={maaneder.length > SISTE_MAANEDER} />
+          <Trendtabell serier={farget} visSiste12={siste12ErEgen} />
           <Muted small>Hull i linjene er måneder uten månedsavslutning.</Muted>
         </>
       )}

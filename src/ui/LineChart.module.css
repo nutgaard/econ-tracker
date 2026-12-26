@@ -31,8 +31,8 @@
 /* Trendlinja er stiplet, tynnere og dempet, så den ikke forveksles med serien. */
 .trend {
   stroke-width: 1;
-  stroke-dasharray: 4 4;
-  opacity: 0.6;
+  stroke-dasharray: var(--trend-dash);
+  opacity: var(--trend-opacity);
 }
 
 .crosshair {

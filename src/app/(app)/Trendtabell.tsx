@@ -1,5 +1,5 @@
-import type { GodRetning, Serie } from "@/domain/formueserier";
-import type { Trend } from "@/domain/trend";
+import type { Serie } from "@/domain/formueserier";
+import type { GodRetning, Trend } from "@/domain/trend";
 import { Delta } from "@/ui/Delta";
 import { LegendItem } from "@/ui/Legend";
 import { Muted } from "@/ui/Muted";
@@ -9,7 +9,7 @@ type Rad = Pick<Serie, "nokkel" | "navn" | "godRetning" | "trend"> & { farge: st
 
 type Props = {
   serier: readonly Rad[];
-  /** Av når grafen har så få måneder at siste 12 er lik hele perioden. */
+  /** Av når siste 12 måneder er lik hele perioden. */
   visSiste12: boolean;
 };
 
@@ -19,9 +19,9 @@ export function Trendtabell({ serier, visSiste12 }: Props) {
     <Table>
       <thead>
         <Tr>
-          <Th>Trend, kr/mnd</Th>
-          <Th num>Hele perioden</Th>
-          {visSiste12 && <Th num>Siste 12 mnd</Th>}
+          <Th>Serie</Th>
+          <Th num>Hele perioden, kr/mnd</Th>
+          {visSiste12 && <Th num>Siste 12 mnd, kr/mnd</Th>}
         </Tr>
       </thead>
       <tbody>

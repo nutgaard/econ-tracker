@@ -1,10 +1,7 @@
 import type { Tabellrad } from "./formuetabell";
 import type { Maaned } from "./maaned";
-import { trend, type Trend } from "./trend";
+import { trend, type GodRetning, type Trend } from "./trend";
 import type { Maanedsresultat } from "./utregning";
-
-/** Hvilken vei serien bør gå for at formuen skal bli bedre. */
-export type GodRetning = "opp" | "ned";
 
 export type Seriedefinisjon = {
   /** Stabil nøkkel. UI-et knytter farge til nøkkelen, ikke til plassen i lista. */
@@ -44,9 +41,14 @@ export type Serie = {
 };
 
 /** Vinduet for den korte trenden. Med så få måneder eller færre er den lik trenden for hele perioden. */
-export const SISTE_MAANEDER = 12;
+const SISTE_MAANEDER = 12;
 
-export type Formueserier = { maaneder: Maaned[]; serier: Serie[] };
+export type Formueserier = {
+  maaneder: Maaned[];
+  serier: Serie[];
+  /** Om trenden for siste 12 måneder skiller seg fra hele perioden, altså om historikken er lengre enn 12 måneder. */
+  siste12ErEgen: boolean;
+};
 
 /** Gjør formuetabellens rader om til serier over tid, med null for hull. */
 export function formueserier(
@@ -55,6 +57,7 @@ export function formueserier(
 ): Formueserier {
   return {
     maaneder: rader.map((r) => r.maaned),
+    siste12ErEgen: rader.length > SISTE_MAANEDER,
     serier: definisjoner.map(({ nokkel, navn, godRetning, verdi }) => {
       const verdier = rader.map((r) => (r.resultat ? verdi(r.resultat) : null));
       return {

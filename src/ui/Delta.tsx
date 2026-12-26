@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import type { GodRetning } from "@/domain/formueserier";
+import type { GodRetning } from "@/domain/trend";
 import { formatEndring, formatProsent } from "./format";
 import styles from "./Delta.module.css";
 
@@ -10,9 +10,9 @@ type Props = { value: number; percent?: number | null; godRetning?: GodRetning }
  * i god retning, rød når den går motsatt vei, dempet ved 0. Prosent i parentes.
  */
 export function Delta({ value, percent = null, godRetning = "opp" }: Props) {
-  const fortegn = Math.sign(Math.round(value)) * (godRetning === "opp" ? 1 : -1);
+  const vurdering = Math.sign(Math.round(value)) * (godRetning === "opp" ? 1 : -1);
   return (
-    <span className={clsx(styles.delta, fortegn > 0 && styles.pos, fortegn < 0 && styles.neg)}>
+    <span className={clsx(styles.delta, vurdering > 0 && styles.pos, vurdering < 0 && styles.neg)}>
       {formatEndring(value)}
       {percent !== null && ` (${formatProsent(percent)})`}
     </span>

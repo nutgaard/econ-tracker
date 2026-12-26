@@ -1,3 +1,6 @@
+/** Hvilken vei en serie bør gå for at formuen skal bli bedre. */
+export type GodRetning = "opp" | "ned";
+
 /** Rett linje y = konstantledd + stigning · månedsindeks, der indeksen er månedens plass på tidsaksen. */
 export type Trend = {
   /** Gjennomsnittlig endring per kalendermåned, i kroner. */
