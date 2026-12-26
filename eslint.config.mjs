@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Agentenes worktrees ligger her og skal ikke lintes fra hovedmappen.
+    ".claude/**",
   ]),
 ]);
 

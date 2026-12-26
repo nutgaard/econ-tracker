@@ -7,7 +7,7 @@
     "build": "next build",
     "build:vercel": "bun run db:migrate && next build",
     "start": "next start",
-    "lint": "eslint",
+    "lint": "eslint --max-warnings 0",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "bun test",
     "db:generate": "drizzle-kit generate",
