@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { Kurskilde, Kurspunkt } from "@/kilder/kurskilde";
-import { hentingsperiode, kjorKurshenting, planleggKurshenting } from "./kurshenting";
+import { hentingsperiode, kildestatuser, kjorKurshenting, lesMaalnokkel, maalnokkel, planleggKurshenting } from "./kurshenting";
 
 const fast = (navn: string, kurser: Kurspunkt[]): Kurskilde => ({
   navn,
@@ -82,5 +82,30 @@ describe("kjorKurshenting", () => {
     const kilde: Kurskilde = { navn: "x", lenke: "", hent: async (p) => (perioder.push(p), []) };
     await kjorKurshenting([{ maal: { verdipapirId: 1 }, kilde }], periode);
     expect(perioder).toEqual([periode]);
+  });
+});
+
+describe("maalnokkel", () => {
+  test.each([[{ verdipapirId: 3 }], [{ indeks: "btc-nok" as const }], [{ kontoId: 5 }]])("%o kan lagres og leses igjen", (maal) => {
+    expect(lesMaalnokkel(maalnokkel(maal))).toEqual(maal);
+  });
+
+  test("ukjente nøkler leses som null", () => {
+    expect(lesMaalnokkel("indeks:ukjent")).toBeNull();
+    expect(lesMaalnokkel("tull")).toBeNull();
+  });
+});
+
+describe("kildestatuser", () => {
+  test("gir én status per jobb, med feilmeldingen for jobbene som feilet", async () => {
+    const jobber = [
+      { maal: { verdipapirId: 1 }, kilde: fast("a", []) },
+      { maal: { indeks: "btc-nok" as const }, kilde: feilende("b", "Kilden svarte 500") },
+    ];
+    const { feil } = await kjorKurshenting(jobber, periode);
+    expect(kildestatuser(jobber, feil)).toEqual([
+      { maal: { verdipapirId: 1 }, kilde: "a", lenke: "https://a.example.com", melding: null },
+      { maal: { indeks: "btc-nok" }, kilde: "b", lenke: "https://b.example.com", melding: "Kilden svarte 500" },
+    ]);
   });
 });

@@ -1,8 +1,5 @@
 import type { Kilde } from "./konto";
-import type { AvslutningForTabell } from "./formuetabell";
 import { sisteKurs } from "./kursvalg";
-import { sisteDagIMaaned, type Maaned } from "./maaned";
-import type { SaldoForUtregning } from "./utregning";
 
 /** Kjøp (positivt antall) eller salg (negativt antall) av fondsandeler. */
 export type Fondstransaksjon = {
@@ -108,54 +105,4 @@ export function fondskonto({ kontoId, dato, transaksjoner, kurser }: FondskontoI
     total: total(fond),
     manglerKurs: fond.filter((f) => f.naaverdi === null).map((f) => f.verdipapirId),
   };
-}
-
-export type Fondssaldo =
-  | { type: "utregnet"; belop: number }
-  | { type: "mangler kurs"; verdipapirer: number[] }
-  | { type: "uten transaksjoner" };
-
-export type FondssaldoInput = {
-  maaned: Maaned;
-  kontoId: number;
-  transaksjoner: readonly Fondstransaksjon[];
-  kurser: readonly Kurs[];
-};
-
-/** Saldoen en fondskonto får i månedsavslutningen: beholdning × andelskurs ved utgangen av måneden. */
-export function fondssaldo({ maaned, kontoId, transaksjoner, kurser }: FondssaldoInput): Fondssaldo {
-  const status = fondskonto({ kontoId, dato: sisteDagIMaaned(maaned), transaksjoner, kurser });
-  if (status.fond.length === 0) return { type: "uten transaksjoner" };
-  if (status.total.naaverdi === null) return { type: "mangler kurs", verdipapirer: status.manglerKurs };
-  return { type: "utregnet", belop: status.total.naaverdi };
-}
-
-/** Utregnede saldoer for fondskontoene i måneden. Kontoer der det ikke går, utelates. */
-export function fondssaldoer(
-  maaned: Maaned,
-  fondskontoer: readonly number[],
-  transaksjoner: readonly Fondstransaksjon[],
-  kurser: readonly Kurs[],
-): SaldoForUtregning[] {
-  return fondskontoer.flatMap((kontoId): SaldoForUtregning[] => {
-    const saldo = fondssaldo({ maaned, kontoId, transaksjoner, kurser });
-    return saldo.type === "utregnet" ? [{ kontoId, belop: saldo.belop, kilde: "utregnet" }] : [];
-  });
-}
-
-/**
- * Legger utregnede fondssaldoer til hver månedsavslutning. En ført saldo går
- * foran, så importert historikk ikke regnes ut på nytt (ADR 0002).
- */
-export function medFondssaldoer(
-  avslutninger: readonly AvslutningForTabell[],
-  fondskontoer: readonly number[],
-  transaksjoner: readonly Fondstransaksjon[],
-  kurser: readonly Kurs[],
-): AvslutningForTabell[] {
-  return avslutninger.map((a) => {
-    const fort = new Set(a.saldoer.map((s) => s.kontoId));
-    const utregnede = fondssaldoer(a.maaned, fondskontoer, transaksjoner, kurser).filter((s) => !fort.has(s.kontoId));
-    return { maaned: a.maaned, saldoer: [...a.saldoer, ...utregnede] };
-  });
 }

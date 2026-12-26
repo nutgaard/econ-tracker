@@ -18,6 +18,15 @@ _Unngå_: Beløp, verdi (alene)
 Saldoen på alle konti ved utgangen av en måned (rett før lønn siste virkedag), samlet automatisk der det er mulig.
 _Unngå_: Avregning, månedssaldo
 
+**Siste virkedag**:
+Siste dag i måneden som ikke er helg, norsk helligdag, julaften eller nyttårsaften. Månedsavslutningen gjelder denne dagen, og kursene velges herfra.
+
+**Utkast**:
+Månedsavslutningen slik systemet lager den selv: alle saldoer som kan hentes eller regnes ut, og en liste over hull.
+
+**Hull**:
+En konto i utkastet uten saldo, fordi den må føres manuelt eller fordi en kurs eller beholdning mangler. Fylles i guiden.
+
 **Kilde**:
 Hvor en saldo kommer fra: hentet automatisk (bank, børs, indeks), utregnet fra beholdning og kurs, eller ført manuelt.
 

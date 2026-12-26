@@ -244,3 +244,18 @@ export const verdsettelsesrabatt = pgTable(
     check("verdsettelsesrabatt_sats", sql`${t.sats} >= 0 and ${t.sats} <= 1`),
   ],
 );
+
+/**
+ * Utfallet av siste henting per mål (verdipapir, indeks eller konto), skrevet av
+ * den daglige jobben. Utkastet bruker den til å melde et hull med lenke til
+ * kilden og grunnen til at hentingen feilet.
+ */
+export const kildestatus = pgTable("kildestatus", {
+  /** «verdipapir:3», «indeks:btc-nok» eller «konto:5» (se maalnokkel). */
+  maal: text("maal").primaryKey(),
+  kilde: text("kilde").notNull(),
+  lenke: text("lenke").notNull(),
+  /** Feilmeldingen fra siste henting, eller null om den gikk bra. */
+  melding: text("melding"),
+  oppdatert: timestamp("oppdatert", { withTimezone: true }).notNull().defaultNow(),
+});

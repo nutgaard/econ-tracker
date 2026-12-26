@@ -1,6 +1,7 @@
 import "server-only";
 import { asc, eq } from "drizzle-orm";
 import type { Kategori } from "@/domain/konto";
+import type { KontoForUtkast } from "@/domain/utkast";
 import type { KontoForUtregning } from "@/domain/utregning";
 import { db } from ".";
 import { konto } from "./schema";
@@ -41,6 +42,17 @@ export function tilUtregning(k: Konto): KontoForUtregning {
     fraMaaned: k.opprettet.toISOString().slice(0, 7),
     pantIBolig: k.pantIBolig,
     eiendelstype: k.eiendelstype,
+    kryptokonto: k.kryptokilde !== null,
+  };
+}
+
+/** Kontoen slik utkastgeneratoren trenger den. */
+export function tilUtkast(k: Konto): KontoForUtkast {
+  return {
+    id: k.id,
+    kategori: k.kategori,
+    avsluttet: k.avsluttet,
+    fondskonto: k.fondskonto,
     kryptokonto: k.kryptokilde !== null,
   };
 }

@@ -2,9 +2,12 @@ import { erGyldigCronkall } from "@/auth/cron";
 import { hentVerdipapirer } from "@/db/fond";
 import { hentKontoer } from "@/db/kontoer";
 import { lagreKryptobeholdninger } from "@/db/krypto";
+import { lagreKildestatuser } from "@/db/kildestatus";
 import { lagreHentedeKurser } from "@/db/kurser";
+import { lagreUtkast } from "@/db/utkast";
 import { kjorBeholdningshenting, planleggBeholdningshenting } from "@/domain/beholdningshenting";
-import { hentingsperiode, kjorKurshenting, planleggKurshenting } from "@/domain/kurshenting";
+import { hentingsperiode, kildestatuser, kjorKurshenting, planleggKurshenting } from "@/domain/kurshenting";
+import { forrigeMaaned, maanedFor } from "@/domain/maaned";
 import { beholdningskilder, kurskilder } from "@/kilder";
 import { iDag } from "@/lib/tid";
 
@@ -19,8 +22,10 @@ const henter = (url: string, init?: RequestInit) =>
 
 /**
  * Daglig jobb fra Vercel Cron (se vercel.json). Henter kurser for et vindu
- * bakover og dagens kryptobeholdninger, og lagrer dem. En kilde som feiler
- * logges og blir et hull.
+ * bakover og dagens kryptobeholdninger, og lagrer dem sammen med utfallet per
+ * kilde. Deretter lages utkastet til månedsavslutning for forrige måned på nytt
+ * (ADR 0004). Alt er idempotent, så en kjøring som kommer to ganger eller blir
+ * hoppet over, rettes opp av neste. En kilde som feiler, blir et hull.
  */
 export async function GET(request: Request) {
   if (!erGyldigCronkall(request.headers.get("authorization"), process.env.CRON_SECRET)) {
@@ -39,9 +44,15 @@ export async function GET(request: Request) {
     kjorKurshenting(kursjobber, periode),
     kjorBeholdningshenting(beholdningsjobber, dato),
   ]);
-  await Promise.all([lagreHentedeKurser(kurser), lagreKryptobeholdninger(beholdninger.beholdninger)]);
-
   const feil = [...kurser.feil, ...beholdninger.feil];
+  await Promise.all([
+    lagreHentedeKurser(kurser),
+    lagreKryptobeholdninger(beholdninger.beholdninger),
+    lagreKildestatuser(kildestatuser([...kursjobber, ...beholdningsjobber], feil)),
+  ]);
+  // Utkastet bygger på det som nettopp ble lagret, så det lages etterpå.
+  const utkast = await lagreUtkast(forrigeMaaned(maanedFor(dato)));
+
   for (const f of feil) {
     console.error(`Henting feilet for ${f.kilde}: ${f.melding}`);
   }
@@ -51,5 +62,11 @@ export async function GET(request: Request) {
     indekskurser: kurser.indekskurser.length,
     kryptobeholdninger: beholdninger.beholdninger.length,
     feil,
+    utkast: {
+      maaned: utkast.utkast.maaned,
+      sisteVirkedag: utkast.utkast.sisteVirkedag,
+      saldoer: utkast.utkast.saldoer.length,
+      hull: utkast.hull.length,
+    },
   });
 }

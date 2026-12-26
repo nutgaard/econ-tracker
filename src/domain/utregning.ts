@@ -18,7 +18,13 @@ export type KontoForUtregning = {
 };
 
 /** Gjeld lagres som positivt beløp og trekkes fra i utregningene. */
-export type SaldoForUtregning = { kontoId: number; belop: number; kilde: Kilde };
+export type SaldoForUtregning = {
+  kontoId: number;
+  belop: number;
+  kilde: Kilde;
+  /** En hentet eller utregnet saldo som er rettet for hånd. */
+  overstyrt?: boolean;
+};
 
 export type MaanedInput = {
   maaned: Maaned;
