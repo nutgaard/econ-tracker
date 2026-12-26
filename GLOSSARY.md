@@ -38,7 +38,7 @@ _Unngå_: kilde om tjenesten tallene hentes fra (bruk datakilde)
 Hvordan saldoen på en konto fylles ut: manuell, fond, krypto eller bolig. Eieren velger den per konto, og kilden følger av den (manuell gir manuell, de andre gir utregnet).
 
 **Datakilde**:
-Den eksterne tjenesten en kurs eller beholdning hentes fra (f.eks. Oslo Børs, Coinbase, Eiendom Norge). I koden snakker en adapter med datakilden, og kildestatus er utfallet av siste henting fra den.
+Den eksterne tjenesten en kurs hentes fra (f.eks. Oslo Børs, Coinbase, Eiendom Norge). Kryptobeholdninger hentes ikke, de føres manuelt. I koden snakker en adapter med datakilden, og kildestatus er utfallet av siste henting fra den.
 _Unngå_: kilde (alene)
 
 **Overstyrt**:

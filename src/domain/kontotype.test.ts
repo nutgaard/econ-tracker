@@ -14,7 +14,7 @@ describe("kildeFor", () => {
 
 describe("kildevalgFor", () => {
   test("bare finansielle investeringer kan være fond eller krypto", () => {
-    expect(kildevalgFor("finansielle_investeringer")).toEqual(["manuell", "fond", "krypto-coinbase", "krypto-manuell"]);
+    expect(kildevalgFor("finansielle_investeringer")).toEqual(["manuell", "fond", "krypto"]);
   });
 
   test("en bolig kan regnes ut fra boligprisindeksen", () => {
@@ -31,8 +31,7 @@ describe("kildevalg fram og tilbake", () => {
     { valg: "manuell", konto: { kontotype: "manuell", kryptokilde: null } },
     { valg: "fond", konto: { kontotype: "fond", kryptokilde: null } },
     { valg: "bolig", konto: { kontotype: "bolig", kryptokilde: null } },
-    { valg: "krypto-coinbase", konto: { kontotype: "krypto", kryptokilde: "coinbase" } },
-    { valg: "krypto-manuell", konto: { kontotype: "krypto", kryptokilde: "manuell" } },
+    { valg: "krypto", konto: { kontotype: "krypto", kryptokilde: "manuell" } },
   ] as const)("$valg", ({ valg, konto }) => {
     expect(fraKildevalg(valg)).toEqual(konto);
     expect(tilKildevalg(konto)).toBe(valg);

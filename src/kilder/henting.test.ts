@@ -1,6 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { Beholdningsadapter } from "./beholdningsadapter";
-import { kjorBeholdningshenting, kjorKurshenting } from "./henting";
+import { kjorKurshenting } from "./henting";
 import type { Kursadapter, Kurspunkt } from "./kursadapter";
 
 const fast = (navn: string, kurser: Kurspunkt[]): Kursadapter => ({
@@ -15,12 +14,6 @@ const feilende = (navn: string, melding: string): Kursadapter => ({
   hent: async () => {
     throw new Error(melding);
   },
-});
-
-const kilde = (hent: () => Promise<number>): Beholdningsadapter => ({
-  navn: "Testbørs",
-  lenke: "https://bors.example.com",
-  hent,
 });
 
 const periode = { fra: "2026-12-12", til: "2026-12-26" };
@@ -66,24 +59,3 @@ describe("kjorKurshenting", () => {
   });
 });
 
-
-describe("kjorBeholdningshenting", () => {
-  test("lagrer hentet beholdning med dagens dato, og en kilde som feiler blir en feil", async () => {
-    const resultat = await kjorBeholdningshenting(
-      [
-        { maal: { kontoId: 1 }, kilde: kilde(async () => 0.25) },
-        {
-          maal: { kontoId: 2 },
-          kilde: kilde(async () => {
-            throw new Error("Kilden svarte 503");
-          }),
-        },
-      ],
-      "2026-12-26",
-    );
-    expect(resultat).toEqual({
-      beholdninger: [{ kontoId: 1, dato: "2026-12-26", antall: 0.25, kilde: "hentet" }],
-      feil: [{ maal: { kontoId: 2 }, kilde: "Testbørs", lenke: "https://bors.example.com", melding: "Kilden svarte 503" }],
-    });
-  });
-});

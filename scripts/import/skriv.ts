@@ -26,7 +26,8 @@ const nyKonto = (k: KontoImport) => ({
   kontotype: k.kontotype,
   eiendelstype: k.eiendelstype ?? null,
   pantIBolig: k.pantIBolig ?? false,
-  kryptokilde: k.kryptokilde ?? null,
+  // Kryptobeholdningen føres alltid for hånd, også om oppsettet sier «coinbase».
+  kryptokilde: k.kontotype === "krypto" ? ("manuell" as const) : null,
 });
 
 /** Kontoene kobles på navn. En konto som finnes fra før, brukes som den er. */

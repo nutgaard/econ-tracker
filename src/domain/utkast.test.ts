@@ -1,8 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { Kursadapter, Kurspunkt } from "@/kilder/kursadapter";
-import type { Beholdningsadapter } from "@/kilder/beholdningsadapter";
 import type { Fondstransaksjon } from "./fond";
-import { kjorBeholdningshenting, kjorKurshenting } from "@/kilder/henting";
+import { kjorKurshenting } from "@/kilder/henting";
 import { kildestatuser, type Hentejobb } from "./kurshenting";
 import { kontoFor } from "./testdata";
 import type { KontoForUtregning } from "./utregning";
@@ -149,29 +148,12 @@ describe("lagUtkast", () => {
   });
 
   describe("kryptokonto", () => {
-    const beholdning = (antall: number): Beholdningsadapter => ({
-      navn: "lommebok",
-      lenke: "https://lommebok.example.com",
-      hent: async () => antall,
-    });
-    const nede: Beholdningsadapter = {
-      navn: "lommebok",
-      lenke: "https://lommebok.example.com",
-      hent: async () => {
-        throw new Error("Ugyldig nøkkel");
-      },
-    };
-
-    /** Beholdningen hentes av cron på siste virkedag, og BTC/NOK hentes for hele perioden. */
-    async function hentKrypto(lommebok: Beholdningsadapter, btc: Kursadapter) {
-      const beholdningsjobber = [{ maal: { kontoId: 2 }, kilde: lommebok }];
-      const beholdninger = await kjorBeholdningshenting(beholdningsjobber, "2026-01-30");
+    /** Beholdningen føres manuelt på /krypto, og BTC/NOK hentes for hele perioden. */
+    async function hentKrypto(antall: number | null, btc: Kursadapter) {
       const kurser = await hent([{ maal: { indeks: "btc-nok" }, kilde: btc }]);
-      return {
-        ...kurser,
-        kryptobeholdninger: beholdninger.beholdninger,
-        kildestatuser: [...kurser.kildestatuser, ...kildestatuser(beholdningsjobber, beholdninger.feil)],
-      };
+      const kryptobeholdninger =
+        antall === null ? [] : [{ kontoId: 2, dato: "2026-01-30", antall, kilde: "manuell" as const }];
+      return { ...kurser, kryptobeholdninger };
     }
 
     // Januar 2026 slutter på en lørdag, så siste virkedag er fredag 30. BTC handles også i helgen.
@@ -183,17 +165,17 @@ describe("lagUtkast", () => {
     test("regner ut saldoen som beholdning × BTC/NOK fra siste virkedag", async () => {
       const utkast = lagUtkast({
         ...tomt,
-        ...(await hentKrypto(beholdning(0.5), btc)),
+        ...(await hentKrypto(0.5, btc)),
         maaned: "2026-01",
         kontoer: [konto(2, { kontotype: "krypto" })],
       });
       expect(utkast.saldoer).toEqual([{ kontoId: 2, belop: 500, kilde: "utregnet" }]);
     });
 
-    test("melder hull med lenke når beholdningen ikke kunne hentes", async () => {
+    test("melder hull når beholdningen ikke er ført", async () => {
       const utkast = lagUtkast({
         ...tomt,
-        ...(await hentKrypto(nede, btc)),
+        ...(await hentKrypto(null, btc)),
         maaned: "2026-01",
         kontoer: [konto(2, { kontotype: "krypto" })],
       });
@@ -202,7 +184,7 @@ describe("lagUtkast", () => {
         {
           kontoId: 2,
           type: "mangler beholdning",
-          kilde: { navn: "lommebok", lenke: "https://lommebok.example.com", melding: "Ugyldig nøkkel" },
+          kilde: null,
         },
       ]);
     });
@@ -210,7 +192,7 @@ describe("lagUtkast", () => {
     test("melder hull for BTC/NOK når kursen ikke kunne hentes", async () => {
       const utkast = lagUtkast({
         ...tomt,
-        ...(await hentKrypto(beholdning(0.5), feilende("btc"))),
+        ...(await hentKrypto(0.5, feilende("btc"))),
         maaned: "2026-01",
         kontoer: [konto(2, { kontotype: "krypto" })],
       });

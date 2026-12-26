@@ -8,8 +8,6 @@ import { Muted } from "@/ui/Muted";
 import { SourceBadge } from "@/ui/SourceBadge";
 import { Table, Td, Th, Tr } from "@/ui/Table";
 
-const KILDETEKST = { coinbase: "Coinbase", manuell: "Manuell" } as const;
-
 type Props = { kontoer: readonly { konto: Konto; status: Kryptostatus }[] };
 
 /** Beholdning, BTC/NOK og utregnet verdi per kryptokonto. */
@@ -23,7 +21,6 @@ export function Kryptokontoer({ kontoer }: Props) {
           <thead>
             <Tr>
               <Th>Konto</Th>
-              <Th>Beholdning fra</Th>
               <Th num>BTC</Th>
               <Th>Kilde</Th>
               <Th num>Verdi</Th>
@@ -33,7 +30,6 @@ export function Kryptokontoer({ kontoer }: Props) {
             {kontoer.map(({ konto, status }) => (
               <Tr key={konto.id}>
                 <Td strong>{konto.navn}</Td>
-                <Td>{konto.kryptokilde && KILDETEKST[konto.kryptokilde]}</Td>
                 <Td num>
                   {status.beholdning ? (
                     <>

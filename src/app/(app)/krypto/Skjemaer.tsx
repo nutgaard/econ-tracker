@@ -14,7 +14,7 @@ import { lagreBeholdningAction, lagreBtcKursAction } from "./actions";
 
 type BeholdningProps = { kryptokontoer: readonly Konto[]; iDag: string; ugyldige: ReadonlySet<string> };
 
-/** Beholdningen føres for hånd når Coinbase ikke svarer, eller for kontoer uten automatisk kilde. */
+/** Beholdningen på en kryptokonto føres for hånd. */
 export function NyBeholdning({ kryptokontoer, iDag, ugyldige }: BeholdningProps) {
   if (kryptokontoer.length === 0) return null;
   return (

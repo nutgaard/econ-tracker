@@ -5,7 +5,7 @@
     "Aksjesparekonto": { "kategori": "finansielle_investeringer", "eiendelstype": "aksjesparekonto" },
     "Fond": { "kategori": "finansielle_investeringer", "eiendelstype": "aksjefond" },
     "BSU": { "kategori": "finansielle_investeringer" },
-    "Krypto": { "kategori": "finansielle_investeringer", "eiendelstype": "krypto", "kryptokilde": "coinbase" },
+    "Krypto": { "kategori": "finansielle_investeringer", "eiendelstype": "krypto", "kryptokilde": "manuell" },
     "Leilighet": { "kategori": "bolig" },
     "Elektronikk": { "kategori": "losore", "eiendelstype": "losore" },
     "Diverse": null,
