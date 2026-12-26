@@ -2,6 +2,7 @@ import { requireUser } from "@/auth/current-user";
 import { hentKontoer, tilUtregning } from "@/db/kontoer";
 import { hentManedsavslutninger } from "@/db/manedsavslutninger";
 import { formuetabell, type Tabellrad } from "@/domain/formuetabell";
+import { formueserier } from "@/domain/formueserier";
 import { erGjeld, KATEGORIER, KATEGORINAVN } from "@/domain/konto";
 import { forrigeMaaned } from "@/domain/maaned";
 import { denneMaaneden } from "@/lib/tid";
@@ -16,6 +17,7 @@ import { Muted } from "@/ui/Muted";
 import { Row } from "@/ui/Row";
 import { Table, Td, Th, Tr } from "@/ui/Table";
 import { TextLink } from "@/ui/TextLink";
+import { Utvikling } from "./Utvikling";
 
 const KOLONNER = KATEGORIER.length + 3;
 
@@ -66,7 +68,10 @@ export default async function OversiktPage() {
   await requireUser();
   const [kontoer, avslutninger] = await Promise.all([hentKontoer(), hentManedsavslutninger()]);
   const forrige = forrigeMaaned(denneMaaneden());
-  const rader = formuetabell({ kontoer: kontoer.map(tilUtregning), avslutninger, tilOgMed: forrige }).reverse();
+  const kontoerForUtregning = kontoer.map(tilUtregning);
+  const rader = formuetabell({ kontoer: kontoerForUtregning, avslutninger, tilOgMed: forrige }).reverse();
+  // Grafen går fra første til siste månedsavslutning, uten tomme måneder etter den siste.
+  const serier = formueserier(formuetabell({ kontoer: kontoerForUtregning, avslutninger }));
 
   return (
     <>
@@ -79,6 +84,7 @@ export default async function OversiktPage() {
           </Row>
         </form>
       </Row>
+      <Utvikling data={serier} />
       <Card title="Formue per måned">
         {rader.length === 0 ? (
           <Muted>

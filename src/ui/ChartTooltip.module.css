@@ -1,0 +1,40 @@
+/* Den eneste skyggen i profilen: tooltipen er lys og må løfte seg fra flata. */
+.tip {
+  position: fixed;
+  z-index: 10;
+  pointer-events: none;
+  transform: translate(14px, 14px);
+  min-width: 180px;
+  padding: 8px 10px;
+  border-radius: var(--r-sm);
+  background: var(--tip-bg);
+  color: var(--tip-ink);
+  font-size: 0.82em;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.18);
+}
+
+.left {
+  transform: translate(calc(-100% - 14px), 14px);
+}
+
+.title {
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 1px 0;
+}
+
+.name {
+  flex: 1;
+}
+
+.value {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
