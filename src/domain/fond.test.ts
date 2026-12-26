@@ -28,6 +28,18 @@ describe("fondskonto: beholdning", () => {
     });
     expect(status.fond.map((f) => [f.verdipapirId, f.beholdning])).toEqual([[GLOBAL, 120]]);
   });
+
+  test("et fond som er solgt helt ut, er tomt selv om andelene ikke summerer til nøyaktig 0 med flyttall, og trenger ingen kurs", () => {
+    const status = fondskonto({
+      kontoId: KONTO,
+      dato: "2025-06-30",
+      transaksjoner: [tx("2025-01-10", 0.1, 100), tx("2025-02-10", 0.2, 100), tx("2025-03-10", -0.3, 100)],
+      kurser: [],
+    });
+    expect(status.fond[0].beholdning).toBe(0);
+    expect(status.manglerKurs).toEqual([]);
+    expect(status.total.naaverdi).toBe(0);
+  });
 });
 
 describe("fondskonto: flere kontoer og føring tilbake i tid", () => {

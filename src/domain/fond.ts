@@ -65,7 +65,8 @@ const prosent = (avkastning: number | null, nettoinnskudd: number) =>
   avkastning !== null && nettoinnskudd > 0 ? avkastning / nettoinnskudd : null;
 
 function fondsstatus(verdipapirId: number, transaksjoner: readonly Fondstransaksjon[], kurs: Kurs | null): Fondsstatus {
-  const beholdning = sum(transaksjoner.map((t) => t.antall));
+  // Andeler føres med inntil 6 desimaler; avrunding fjerner flyttallsrester, så et fond som er solgt helt ut blir 0.
+  const beholdning = Math.round(sum(transaksjoner.map((t) => t.antall)) * 1e6) / 1e6 || 0;
   const nettoinnskudd = tilOere(sum(transaksjoner.map((t) => t.antall * t.andelskurs)));
   const naaverdi = beholdning === 0 ? 0 : kurs ? tilOere(beholdning * kurs.verdi) : null;
   const avkastning = naaverdi === null ? null : tilOere(naaverdi - nettoinnskudd);
