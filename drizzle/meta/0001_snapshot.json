@@ -1,0 +1,273 @@
+{
+  "id": "c46a9bcc-b9d1-4cb6-a866-457d17ff1483",
+  "prevId": "cbb76892-720a-4705-86f2-46265ba0a623",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.konto": {
+      "name": "konto",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "navn": {
+          "name": "navn",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kategori": {
+          "name": "kategori",
+          "type": "kategori",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kilde": {
+          "name": "kilde",
+          "type": "kilde",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'manuell'"
+        },
+        "eiendelstype": {
+          "name": "eiendelstype",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "avsluttet": {
+          "name": "avsluttet",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "opprettet": {
+          "name": "opprettet",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.manedsavslutning": {
+      "name": "manedsavslutning",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "maned": {
+          "name": "maned",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "opprettet": {
+          "name": "opprettet",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "manedsavslutning_maned_unique": {
+          "name": "manedsavslutning_maned_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "maned"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "maned_format": {
+          "name": "maned_format",
+          "value": "\"manedsavslutning\".\"maned\" ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.saldo": {
+      "name": "saldo",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "konto_id": {
+          "name": "konto_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "manedsavslutning_id": {
+          "name": "manedsavslutning_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "nastatus_dato": {
+          "name": "nastatus_dato",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "belop": {
+          "name": "belop",
+          "type": "numeric(16, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kilde": {
+          "name": "kilde",
+          "type": "kilde",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "overstyrt": {
+          "name": "overstyrt",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "oppdatert": {
+          "name": "oppdatert",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "saldo_manedsavslutning_idx": {
+          "name": "saldo_manedsavslutning_idx",
+          "columns": [
+            {
+              "expression": "manedsavslutning_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "saldo_konto_id_konto_id_fk": {
+          "name": "saldo_konto_id_konto_id_fk",
+          "tableFrom": "saldo",
+          "tableTo": "konto",
+          "columnsFrom": [
+            "konto_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "saldo_manedsavslutning_id_manedsavslutning_id_fk": {
+          "name": "saldo_manedsavslutning_id_manedsavslutning_id_fk",
+          "tableFrom": "saldo",
+          "tableTo": "manedsavslutning",
+          "columnsFrom": [
+            "manedsavslutning_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "saldo_konto_manedsavslutning": {
+          "name": "saldo_konto_manedsavslutning",
+          "nullsNotDistinct": false,
+          "columns": [
+            "konto_id",
+            "manedsavslutning_id"
+          ]
+        },
+        "saldo_konto_nastatus": {
+          "name": "saldo_konto_nastatus",
+          "nullsNotDistinct": false,
+          "columns": [
+            "konto_id",
+            "nastatus_dato"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "saldo_manedsavslutning_eller_nastatus": {
+          "name": "saldo_manedsavslutning_eller_nastatus",
+          "value": "(\"saldo\".\"manedsavslutning_id\" is null) <> (\"saldo\".\"nastatus_dato\" is null)"
+        }
+      },
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {
+    "public.kategori": {
+      "name": "kategori",
+      "schema": "public",
+      "values": [
+        "bankinnskudd",
+        "finansielle_investeringer",
+        "bolig",
+        "losore",
+        "gjeld"
+      ]
+    },
+    "public.kilde": {
+      "name": "kilde",
+      "schema": "public",
+      "values": [
+        "hentet",
+        "utregnet",
+        "manuell"
+      ]
+    }
+  },
+  "schemas": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

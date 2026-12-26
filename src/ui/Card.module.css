@@ -5,8 +5,16 @@
   padding: var(--card-pad);
 }
 
+.head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
 .title {
-  margin: 0 0 12px;
+  margin: 0;
+  flex: 1;
   font-family: var(--font-mono);
   font-weight: var(--head-w);
   font-size: 0.9em;

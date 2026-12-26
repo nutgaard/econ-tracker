@@ -8,6 +8,76 @@
       "when": 1798111839452,
       "tag": "0000_init",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798285002763,
+      "tag": "0001_kontoer_og_saldoer",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798285478121,
+      "tag": "0002_bolig_og_skatt",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798285815509,
+      "tag": "0003_fond",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798286153502,
+      "tag": "0004_indekskurs",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798286507485,
+      "tag": "0005_krypto",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798287082992,
+      "tag": "0006_kildestatus",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798288150965,
+      "tag": "0007_fondstransaksjon_nokkel",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798288766610,
+      "tag": "0008_kontotype",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798288776832,
+      "tag": "0009_fjern_konto_kilde",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798289087389,
+      "tag": "0010_importnokkel_og_fjern_boligprisindeks",
+      "breakpoints": true
     }
   ]
 }

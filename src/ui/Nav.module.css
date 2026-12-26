@@ -1,0 +1,16 @@
+.nav {
+  display: flex;
+  gap: 4px;
+}
+
+.link {
+  color: var(--text-secondary);
+  text-decoration: none;
+  padding: 6px 10px;
+  border-radius: var(--r-sm);
+}
+
+.active {
+  color: var(--text-primary);
+  background: var(--nav-active);
+}

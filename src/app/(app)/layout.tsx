@@ -1,11 +1,8 @@
 import { signOut } from "@/auth";
 import { requireUser } from "@/auth/current-user";
-import { checkDatabase } from "@/db";
 import { ActionButton } from "@/ui/ActionButton";
-import { Card } from "@/ui/Card";
-import { Label } from "@/ui/Label";
+import { Nav, NavLink } from "@/ui/Nav";
 import { Page } from "@/ui/Page";
-import { Status } from "@/ui/Status";
 import { TopBar } from "@/ui/TopBar";
 
 function SignOutButton() {
@@ -20,13 +17,22 @@ function SignOutButton() {
   );
 }
 
-export default async function HomePage() {
+export default async function AppLayout({ children }: LayoutProps<"/">) {
   const user = await requireUser();
-  const database = await checkDatabase();
-
   return (
     <>
       <TopBar
+        nav={
+          <Nav>
+            <NavLink href="/">Oversikt</NavLink>
+            <NavLink href="/manedsavslutning">Månedsavslutning</NavLink>
+            <NavLink href="/fond">Fond</NavLink>
+            <NavLink href="/krypto">Krypto</NavLink>
+            <NavLink href="/kontoer">Kontoer</NavLink>
+            <NavLink href="/bolig">Bolig</NavLink>
+            <NavLink href="/skatt">Skatt</NavLink>
+          </Nav>
+        }
         end={
           <>
             {user.email}
@@ -34,16 +40,7 @@ export default async function HomePage() {
           </>
         }
       />
-      <Page>
-        <Card title="Oversikt">
-          <Label>Database</Label>
-          {database === "ok" ? (
-            <Status tone="ok">Tilkoblet</Status>
-          ) : (
-            <Status tone="error">Svarer ikke</Status>
-          )}
-        </Card>
-      </Page>
+      <Page>{children}</Page>
     </>
   );
 }

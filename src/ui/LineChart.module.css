@@ -1,0 +1,39 @@
+.chart {
+  min-height: 240px;
+}
+
+.chart svg {
+  display: block;
+}
+
+.grid {
+  stroke: var(--grid);
+  stroke-width: 1;
+}
+
+.tick {
+  stroke: var(--axis);
+}
+
+.axis {
+  fill: var(--text-secondary);
+  font-size: 11px;
+  font-family: var(--font-mono);
+}
+
+.line {
+  fill: none;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.crosshair {
+  stroke: var(--axis);
+  stroke-width: 1;
+}
+
+.dot {
+  stroke: var(--surface-1);
+  stroke-width: 2;
+}
