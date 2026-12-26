@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { Beholdningskilde } from "@/kilder/beholdningskilde";
-import { kjorBeholdningshenting, planleggBeholdningshenting } from "./beholdningshenting";
+import { planleggBeholdningshenting, samleBeholdningsresultater } from "./beholdningshenting";
 
 const kilde = (hent: () => Promise<number>): Beholdningskilde => ({
   navn: "Testbørs",
@@ -22,17 +22,17 @@ describe("planleggBeholdningshenting", () => {
   });
 });
 
-describe("kjorBeholdningshenting", () => {
-  test("lagrer hentet beholdning med dagens dato, og en kilde som feiler blir en feil", async () => {
-    const resultat = await kjorBeholdningshenting(
+describe("samleBeholdningsresultater", () => {
+  test("en hentet beholdning dateres med dagens dato, og en kilde som feilet blir en feil", () => {
+    const jobber = [
+      { maal: { kontoId: 1 }, kilde: kilde(async () => 0) },
+      { maal: { kontoId: 2 }, kilde: kilde(async () => 0) },
+    ];
+    const resultat = samleBeholdningsresultater(
+      jobber,
       [
-        { maal: { kontoId: 1 }, kilde: kilde(async () => 0.25) },
-        {
-          maal: { kontoId: 2 },
-          kilde: kilde(async () => {
-            throw new Error("Kilden svarte 503");
-          }),
-        },
+        { status: "fulfilled", value: 0.25 },
+        { status: "rejected", reason: new Error("Kilden svarte 503") },
       ],
       "2026-12-26",
     );

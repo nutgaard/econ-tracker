@@ -86,7 +86,10 @@ export function planleggKurshenting({ verdipapirer, andelskurs, indekser }: Plan
 
 export const feilmelding = (grunn: unknown) => (grunn instanceof Error ? grunn.message : String(grunn));
 
-/** Samler utfallet av hver jobb til kurser som skal lagres og feil som skal logges. */
+/**
+ * Samler utfallet av hver jobb til kurser som skal lagres og feil som skal
+ * logges. `utfall` står i samme rekkefølge som jobbene (se kjorKurshenting).
+ */
 export function samleKursresultater(
   jobber: readonly Hentejobb[],
   utfall: readonly PromiseSettledResult<Kurspunkt[]>[],
@@ -111,10 +114,4 @@ export function samleKursresultater(
     },
     { verdipapirkurser: [], indekskurser: [], feil: [] },
   );
-}
-
-/** Kjører alle jobbene samtidig. En kilde som feiler stopper ikke de andre. */
-export async function kjorKurshenting(jobber: readonly Hentejobb[], periode: Periode): Promise<Kurshentingsresultat> {
-  const utfall = await Promise.allSettled(jobber.map((j) => j.kilde.hent(periode)));
-  return samleKursresultater(jobber, utfall);
 }

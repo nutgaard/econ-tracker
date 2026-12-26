@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import type { Kurskilde, Kurspunkt } from "@/kilder/kurskilde";
 import type { Beholdningskilde } from "@/kilder/beholdningskilde";
-import { kjorBeholdningshenting } from "./beholdningshenting";
 import type { Fondstransaksjon } from "./fond";
-import { kildestatuser, kjorKurshenting, type Hentejobb } from "./kurshenting";
+import { kjorBeholdningshenting, kjorKurshenting } from "@/kilder/henting";
+import { kildestatuser, type Hentejobb } from "./kurshenting";
 import { kontoFor } from "./testdata";
 import type { KontoForUtregning } from "./utregning";
 import { beskrivHull, gjenstaaendeHull, lagUtkast, utkastendringer, type Utkast, type UtkastInput } from "./utkast";

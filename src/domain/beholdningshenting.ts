@@ -20,14 +20,15 @@ export function planleggBeholdningshenting({ kryptokontoer, kilder }: PlanInput)
 }
 
 /**
- * Henter beholdningene samtidig og daterer dem med dagens dato, siden en
- * beholdning gjelder når den hentes. En kilde som feiler stopper ikke de andre.
+ * Samler utfallet av hver jobb. En hentet beholdning dateres med dagens dato,
+ * siden den gjelder når den hentes. `utfall` står i samme rekkefølge som
+ * jobbene (se kjorBeholdningshenting).
  */
-export async function kjorBeholdningshenting(
+export function samleBeholdningsresultater(
   jobber: readonly Beholdningsjobb[],
+  utfall: readonly PromiseSettledResult<number>[],
   iDag: string,
-): Promise<Beholdningshentingsresultat> {
-  const utfall = await Promise.allSettled(jobber.map((j) => j.kilde.hent()));
+): Beholdningshentingsresultat {
   return jobber.reduce<Beholdningshentingsresultat>(
     (samlet, { maal, kilde }, i) => {
       const u = utfall[i];

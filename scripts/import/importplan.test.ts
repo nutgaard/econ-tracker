@@ -176,7 +176,7 @@ describe("lagImportplan: fondstransaksjoner", () => {
   test("alle transaksjonene føres på fondskontoen med verdipapirets identifikator", () => {
     const p = plan(lagImportplan([], fond, oppsett));
     expect(p.verdipapirer).toEqual(fond.verdipapirer);
-    expect(p.fondstransaksjoner.map((t) => ({ ...t, importnokkel: undefined }))).toEqual([
+    expect(p.fondstransaksjoner.map(({ konto, identifikator, dato, antall, andelskurs }) => ({ konto, identifikator, dato, antall, andelskurs }))).toEqual([
       { konto: "Mine fond", identifikator: "NO0000000001.ALFA-WOMF", dato: "2030-02-03", antall: 10.123457, andelskurs: 100 },
       { konto: "Mine fond", identifikator: "NO0000000001.ALFA-WOMF", dato: "2030-03-03", antall: -2, andelskurs: 110 },
     ]);
