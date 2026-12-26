@@ -19,6 +19,7 @@ jobs:
       - run: bun run test
       - run: bun run db:check
       - run: bun scripts/sjekk-migreringer.ts
+      - run: bun scripts/sjekk-offentlig.ts
       - run: bun run build
         env:
           AUTH_SECRET: ci-build-only
