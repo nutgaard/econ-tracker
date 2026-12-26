@@ -1,6 +1,5 @@
 import { requireUser } from "@/auth/current-user";
-import { hentKontoer, tilUtregning } from "@/db/kontoer";
-import { hentManedsavslutninger } from "@/db/manedsavslutninger";
+import { hentFormuegrunnlag } from "@/db/formue";
 import { formuetabell, type Tabellrad } from "@/domain/formuetabell";
 import { erGjeld, KATEGORIER, KATEGORINAVN } from "@/domain/konto";
 import { forrigeMaaned } from "@/domain/maaned";
@@ -13,11 +12,12 @@ import { formatMaaned } from "@/ui/format";
 import { Input } from "@/ui/Input";
 import { Missing } from "@/ui/Missing";
 import { Muted } from "@/ui/Muted";
+import { Percent } from "@/ui/Percent";
 import { Row } from "@/ui/Row";
 import { Table, Td, Th, Tr } from "@/ui/Table";
 import { TextLink } from "@/ui/TextLink";
 
-const KOLONNER = KATEGORIER.length + 3;
+const KOLONNER = KATEGORIER.length + 5;
 
 type MaanedsradProps = { rad: Tabellrad };
 
@@ -58,15 +58,24 @@ function Maanedsrad({ rad: { maaned, resultat } }: MaanedsradProps) {
       <Td num strong>
         <Amount value={resultat.nettoformue} />
       </Td>
+      <Td num>
+        {resultat.skattemessigFormue === null ? <Muted>–</Muted> : <Amount value={resultat.skattemessigFormue} />}
+      </Td>
+      <Td num>{resultat.belaaningsgrad === null ? <Muted>–</Muted> : <Percent value={resultat.belaaningsgrad} />}</Td>
     </Tr>
   );
 }
 
 export default async function OversiktPage() {
   await requireUser();
-  const [kontoer, avslutninger] = await Promise.all([hentKontoer(), hentManedsavslutninger()]);
+  const { kontoerForUtregning, avslutninger, skattegrunnlag } = await hentFormuegrunnlag();
   const forrige = forrigeMaaned(denneMaaneden());
-  const rader = formuetabell({ kontoer: kontoer.map(tilUtregning), avslutninger, tilOgMed: forrige }).reverse();
+  const rader = formuetabell({
+    kontoer: kontoerForUtregning,
+    avslutninger,
+    tilOgMed: forrige,
+    skattegrunnlag,
+  }).reverse();
 
   return (
     <>
@@ -98,6 +107,8 @@ export default async function OversiktPage() {
                 <Th num>Sum eiendeler</Th>
                 <Th num>Sum gjeld</Th>
                 <Th num>Nettoformue</Th>
+                <Th num>Skattemessig formue</Th>
+                <Th num>Belåningsgrad</Th>
               </Tr>
             </thead>
             <tbody>

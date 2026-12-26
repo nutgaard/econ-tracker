@@ -1,7 +1,8 @@
 import { notFound } from "next/navigation";
 import { requireUser } from "@/auth/current-user";
-import { hentKontoer, tilUtregning, type Konto } from "@/db/kontoer";
-import { hentManedsavslutninger } from "@/db/manedsavslutninger";
+import { hentFormuegrunnlag } from "@/db/formue";
+import type { Konto } from "@/db/kontoer";
+import { boligsaldoer } from "@/domain/bolig";
 import { formuetabell } from "@/domain/formuetabell";
 import { erGjeld, KATEGORIER, KATEGORINAVN } from "@/domain/konto";
 import { erMaaned, forrigeMaaned, nesteMaaned } from "@/domain/maaned";
@@ -14,6 +15,7 @@ import { formatBelopForFelt, formatMaaned } from "@/ui/format";
 import { Input } from "@/ui/Input";
 import { Missing } from "@/ui/Missing";
 import { Muted } from "@/ui/Muted";
+import { Percent } from "@/ui/Percent";
 import { PageTitle } from "@/ui/PageTitle";
 import { Row } from "@/ui/Row";
 import { ShareBar } from "@/ui/ShareBar";
@@ -26,25 +28,30 @@ import { lagreSaldoerAction } from "./actions";
 type SaldoradProps = {
   konto: Konto;
   saldo: SaldoForUtregning | null;
+  /** Utregnet saldo (f.eks. bolig) som gjelder når feltet står tomt. */
+  utregnet: SaldoForUtregning | null;
   andel: number | null;
   mangler: boolean;
   ugyldig: boolean;
 };
 
-function Saldorad({ konto, saldo, andel, mangler, ugyldig }: SaldoradProps) {
+function Saldorad({ konto, saldo, utregnet, andel, mangler, ugyldig }: SaldoradProps) {
+  const kilde = saldo ?? utregnet;
   return (
     <Tr>
       <Td>
         {konto.navn}
         <Muted small>{KATEGORINAVN[konto.kategori]}</Muted>
       </Td>
-      <Td>{saldo ? <SourceBadge source={saldo.kilde} /> : mangler ? <Missing /> : <Muted>–</Muted>}</Td>
+      <Td>{kilde ? <SourceBadge source={kilde.kilde} /> : mangler ? <Missing /> : <Muted>–</Muted>}</Td>
       <Td num>
         <Input
           name={`saldo-${konto.id}`}
           label={`Saldo for ${konto.navn}`}
           defaultValue={saldo ? formatBelopForFelt(saldo.belop) : ""}
-          placeholder={erGjeld(konto.kategori) ? "Restgjeld" : "Saldo"}
+          placeholder={
+            utregnet ? formatBelopForFelt(utregnet.belop) : erGjeld(konto.kategori) ? "Restgjeld" : "Saldo"
+          }
           amount
           invalid={ugyldig}
         />
@@ -86,6 +93,20 @@ function Summer({ resultat }: SummerProps) {
             <Amount value={resultat.nettoformue} />
           </Td>
         </Tr>
+        <Tr>
+          <Td>Skattemessig formue</Td>
+          <Td num>
+            {resultat.skattemessigFormue === null ? (
+              <Missing>Mangler formuesverdi for bolig</Missing>
+            ) : (
+              <Amount value={resultat.skattemessigFormue} />
+            )}
+          </Td>
+        </Tr>
+        <Tr>
+          <Td>Belåningsgrad</Td>
+          <Td num>{resultat.belaaningsgrad === null ? <Muted>–</Muted> : <Percent value={resultat.belaaningsgrad} />}</Td>
+        </Tr>
       </tbody>
     </Table>
   );
@@ -98,13 +119,15 @@ export default async function MaanedPage({ params, searchParams }: PageProps<"/m
   const { ugyldig, lagret } = await searchParams;
   const ugyldige = new Set(String(ugyldig ?? "").split(",").filter(Boolean).map(Number));
 
-  const [kontoer, avslutninger] = await Promise.all([hentKontoer(), hentManedsavslutninger()]);
-  const avslutning = avslutninger.find((a) => a.maaned === maaned);
-  const saldoer = avslutning?.saldoer ?? [];
-  const saldoFor = new Map(saldoer.map((s) => [s.kontoId, s]));
+  const { kontoer, kontoerForUtregning, avslutninger, lagredeAvslutninger, skattegrunnlag, boliger, indekser } =
+    await hentFormuegrunnlag();
+  // Skjemaet viser de førte saldoene. Utregnede saldoer gjelder der feltet står tomt.
+  const avslutning = lagredeAvslutninger.find((a) => a.maaned === maaned);
+  const saldoFor = new Map((avslutning?.saldoer ?? []).map((s) => [s.kontoId, s]));
+  const utregnetFor = new Map(boligsaldoer({ maaned, boliger, indekser }).map((s) => [s.kontoId, s]));
 
   // Summer og «mangler» følger tabellen på oversikten.
-  const rad = formuetabell({ kontoer: kontoer.map(tilUtregning), avslutninger, tilOgMed: maaned }).find(
+  const rad = formuetabell({ kontoer: kontoerForUtregning, avslutninger, tilOgMed: maaned, skattegrunnlag }).find(
     (r) => r.maaned === maaned,
   );
   const resultat = rad?.resultat ?? beregnMaaned({ maaned, kontoer: [], saldoer: [] });
@@ -157,6 +180,7 @@ export default async function MaanedPage({ params, searchParams }: PageProps<"/m
                     key={k.id}
                     konto={k}
                     saldo={saldoFor.get(k.id) ?? null}
+                    utregnet={utregnetFor.get(k.id) ?? null}
                     andel={andelFor.get(k.id) ?? null}
                     mangler={mangler.has(k.id)}
                     ugyldig={ugyldige.has(k.id)}
@@ -165,7 +189,9 @@ export default async function MaanedPage({ params, searchParams }: PageProps<"/m
               </tbody>
             </Table>
             <Row between>
-              <Muted>Tomt felt fjerner saldoen. Gjeld føres som positivt beløp.</Muted>
+              <Muted>
+                Tomt felt fjerner saldoen, og en utregnet saldo gjelder da. Gjeld føres som positivt beløp.
+              </Muted>
               <Button>Lagre</Button>
             </Row>
           </form>

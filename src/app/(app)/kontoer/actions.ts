@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/auth/current-user";
-import { avsluttKonto, gjenaapneKonto, opprettKonto } from "@/db/kontoer";
+import { avsluttKonto, gjenaapneKonto, oppdaterKontoegenskaper, opprettKonto } from "@/db/kontoer";
 import { erKategori } from "@/domain/konto";
 import { iDag } from "@/lib/tid";
 
@@ -24,5 +24,15 @@ export async function avsluttKontoAction(id: number): Promise<void> {
 export async function gjenaapneKontoAction(id: number): Promise<void> {
   await requireUser();
   await gjenaapneKonto(id);
+  revalidatePath("/", "layout");
+}
+
+export async function oppdaterKontoegenskaperAction(id: number, formData: FormData): Promise<void> {
+  await requireUser();
+  const eiendelstype = String(formData.get("eiendelstype") ?? "").trim();
+  await oppdaterKontoegenskaper(id, {
+    eiendelstype: eiendelstype || null,
+    pantIBolig: formData.get("pantIBolig") === "on",
+  });
   revalidatePath("/", "layout");
 }
