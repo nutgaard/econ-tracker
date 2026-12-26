@@ -16,6 +16,10 @@ Standardetikettene: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-
 
 Single-context: `GLOSSARY.md` og `docs/adr/` i roten av repoet. See `docs/agents/domain.md`.
 
+### Fallgruver
+
+Før du tester, rører databasen, cron, auth eller deploy: `docs/agents/fallgruver.md`.
+
 ## Visuell profil
 
 UI følger profilen «Terminal»: mørk flate, monospace for tall og overskrifter, tett oppsett, turkis aksentfarge, tynne kantlinjer og ingen skygger. Referansen er `design/visual-profile-terminal.html`; hent farger, typografi, avstander og komponentstil derfra. Grafer bruker de mørke trinnene i den validerte kategoriske paletten som står i filen.
