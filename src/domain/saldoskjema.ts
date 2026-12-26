@@ -2,7 +2,8 @@ import { lesBelop } from "./belop";
 import type { Kilde } from "./konto";
 
 export type Saldoendring =
-  | { kontoId: number; type: "lagre"; belop: number; kilde: Kilde }
+  /** Overstyrt: en hentet eller utregnet saldo rettet for hånd. Utkastet rører den ikke. */
+  | { kontoId: number; type: "lagre"; belop: number; kilde: Kilde; overstyrt?: boolean }
   | { kontoId: number; type: "fjern" };
 
 export type Saldofelt = { kontoId: number; tekst: string };

@@ -1,13 +1,17 @@
 import { requireUser } from "@/auth/current-user";
 import { hentFormuegrunnlag } from "@/db/formue";
+import { hentNaastatussaldoer } from "@/db/naastatus";
+import { hentUtkast } from "@/db/utkast";
 import { formuetabell, type Tabellrad } from "@/domain/formuetabell";
 import { formueserier } from "@/domain/formueserier";
 import { erGjeld, KATEGORIER, KATEGORINAVN } from "@/domain/konto";
 import { forrigeMaaned } from "@/domain/maaned";
+import { naastatus } from "@/domain/naastatus";
 import { denneMaaneden } from "@/lib/tid";
 import { Amount } from "@/ui/Amount";
 import { Button } from "@/ui/Button";
 import { ButtonLink } from "@/ui/ButtonLink";
+import { Callout } from "@/ui/Callout";
 import { Card } from "@/ui/Card";
 import { formatMaaned } from "@/ui/format";
 import { Input } from "@/ui/Input";
@@ -17,6 +21,7 @@ import { Percent } from "@/ui/Percent";
 import { Row } from "@/ui/Row";
 import { Table, Td, Th, Tr } from "@/ui/Table";
 import { TextLink } from "@/ui/TextLink";
+import { Naastatuskort } from "./Naastatuskort";
 import { Utvikling } from "./Utvikling";
 
 const KOLONNER = KATEGORIER.length + 5;
@@ -70,8 +75,15 @@ function Maanedsrad({ rad: { maaned, resultat } }: MaanedsradProps) {
 
 export default async function OversiktPage() {
   await requireUser();
-  const { kontoerForUtregning, avslutninger, skattegrunnlag } = await hentFormuegrunnlag();
   const forrige = forrigeMaaned(denneMaaneden());
+  const [{ kontoer, kontoerForUtregning, avslutninger, skattegrunnlag }, { hull }, naastatussaldoer] = await Promise.all([
+    hentFormuegrunnlag(),
+    hentUtkast(forrige),
+    hentNaastatussaldoer(),
+  ]);
+  const manglerSaldo = new Set(hull.map((h) => h.kontoId)).size;
+  const sisteAvslutning = avslutninger.at(-1) ?? null;
+  const naa = naastatus({ kontoer, avslutning: sisteAvslutning, saldoer: naastatussaldoer });
   const rader = formuetabell({
     kontoer: kontoerForUtregning,
     avslutninger,
@@ -83,8 +95,18 @@ export default async function OversiktPage() {
 
   return (
     <>
+      {hull.length > 0 && (
+        <Callout
+          action={<ButtonLink href="/manedsavslutning">{hull.length === 1 ? "Fyll inn 1 hull" : `Fyll inn ${hull.length} hull`}</ButtonLink>}
+        >
+          <strong>Månedsavslutningen for {formatMaaned(forrige)} er klar som utkast.</strong>{" "}
+          {manglerSaldo === 1 ? "1 saldo mangler." : `${manglerSaldo} saldoer mangler.`}
+        </Callout>
+      )}
       <Row between>
-        <ButtonLink href={`/maned/${forrige}`}>Før saldoer for {formatMaaned(forrige)}</ButtonLink>
+        <ButtonLink href="/manedsavslutning" variant={hull.length > 0 ? "ghost" : "primary"}>
+          Månedsavslutning for {formatMaaned(forrige)}
+        </ButtonLink>
         <form action="/maned">
           <Row>
             <Input name="maaned" type="month" label="Måned" defaultValue={forrige} />
@@ -92,6 +114,7 @@ export default async function OversiktPage() {
           </Row>
         </form>
       </Row>
+      {naa && <Naastatuskort naastatus={naa} sisteMaaned={sisteAvslutning?.maaned ?? null} />}
       <Utvikling data={serier} />
       <Card title="Formue per måned">
         {rader.length === 0 ? (

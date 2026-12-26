@@ -30,6 +30,12 @@ En konto i utkastet uten saldo, fordi den må føres manuelt eller fordi en kurs
 **Kilde**:
 Hvor en saldo kommer fra: hentet automatisk (bank, børs, indeks), utregnet fra beholdning og kurs, eller ført manuelt.
 
+**Overstyrt**:
+En hentet eller utregnet saldo du har rettet for hånd. Den beholder kilden, og utkastet skriver aldri over den.
+
+**Guiden**:
+Stegene for å fullføre månedsavslutningen for forrige måned: fylle hull, føre nye fondstransaksjoner, kontrollere og overstyre utregnede verdier og se endringen fra forrige måned før du lagrer.
+
 **Nåstatus**:
 Saldoene slik de er akkurat nå, utenfor en månedsavslutning.
 _Unngå_: Nåværende, live

@@ -1,0 +1,8 @@
+.row {
+  display: flex;
+  gap: 8px;
+}
+
+.row > :first-child {
+  flex: 1;
+}

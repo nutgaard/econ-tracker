@@ -21,3 +21,7 @@
 .manuell .icon {
   color: var(--text-secondary);
 }
+
+.overridden {
+  color: var(--warn-text);
+}
