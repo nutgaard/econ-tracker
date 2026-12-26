@@ -17,6 +17,8 @@ jobs:
       - run: bun run lint
       - run: bun run typecheck
       - run: bun run test
+      - run: bun run db:check
+      - run: bun scripts/sjekk-migreringer.ts
       - run: bun run build
         env:
           AUTH_SECRET: ci-build-only
