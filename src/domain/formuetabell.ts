@@ -1,4 +1,5 @@
 import { maanederMellom, type Maaned } from "./maaned";
+import type { Skattegrunnlag } from "./skatt";
 import {
   beregnMaaned,
   type KontoForUtregning,
@@ -19,6 +20,8 @@ type Input = {
   avslutninger: readonly AvslutningForTabell[];
   /** Siste måned i tabellen. Uten denne slutter tabellen ved siste månedsavslutning. */
   tilOgMed?: Maaned;
+  /** Verdsettelsesrabatter og formuesverdier for skattemessig formue. */
+  skattegrunnlag?: Skattegrunnlag;
 };
 
 /**
@@ -40,7 +43,7 @@ function medStartmaaned(
 }
 
 /** Én rad per måned fra første månedsavslutning, med hull der månedsavslutning mangler. */
-export function formuetabell({ kontoer, avslutninger, tilOgMed }: Input): Tabellrad[] {
+export function formuetabell({ kontoer, avslutninger, tilOgMed, skattegrunnlag }: Input): Tabellrad[] {
   const maaneder = avslutninger.map((a) => a.maaned).sort();
   if (maaneder.length === 0) return [];
   const siste = tilOgMed && tilOgMed > maaneder[maaneder.length - 1] ? tilOgMed : maaneder[maaneder.length - 1];
@@ -51,7 +54,7 @@ export function formuetabell({ kontoer, avslutninger, tilOgMed }: Input): Tabell
     const avslutning = avslutningFor.get(maaned);
     return {
       maaned,
-      resultat: avslutning ? beregnMaaned({ maaned, kontoer: kontoerMedStart, saldoer: avslutning.saldoer }) : null,
+      resultat: avslutning ? beregnMaaned({ maaned, kontoer: kontoerMedStart, saldoer: avslutning.saldoer, skattegrunnlag }) : null,
     };
   });
 }

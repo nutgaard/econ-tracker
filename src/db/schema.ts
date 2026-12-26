@@ -18,6 +18,8 @@ import { KATEGORIER, KILDER } from "../domain/konto";
 export const kategori = pgEnum("kategori", KATEGORIER);
 export const kilde = pgEnum("kilde", KILDER);
 
+const manedFormat = (kolonne: unknown) => sql`${kolonne} ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'`;
+
 const opprettet = () => timestamp("opprettet", { withTimezone: true }).notNull().defaultNow();
 
 /** Én eiendel eller gjeldspost som følges over tid. */
@@ -31,6 +33,8 @@ export const konto = pgTable("konto", {
   eiendelstype: text("eiendelstype"),
   /** Null betyr at kontoen er åpen. Historikken blir liggende når kontoen avsluttes. */
   avsluttet: date("avsluttet", { mode: "string" }),
+  /** Gjeld med pant i boligen (boliglån, fellesgjeld) teller med i belåningsgraden. */
+  pantIBolig: boolean("pant_i_bolig").notNull().default(false),
   opprettet: opprettet(),
 });
 
@@ -43,7 +47,7 @@ export const manedsavslutning = pgTable(
     maned: text("maned").notNull().unique(),
     opprettet: opprettet(),
   },
-  (t) => [check("maned_format", sql`${t.maned} ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'`)],
+  (t) => [check("maned_format", manedFormat(t.maned))],
 );
 
 /**
@@ -76,5 +80,59 @@ export const saldo = pgTable(
       sql`(${t.manedsavslutningId} is null) <> (${t.nastatusDato} is null)`,
     ),
     index("saldo_manedsavslutning_idx").on(t.manedsavslutningId),
+  ],
+);
+
+/** Kjøpesummen (inkludert fellesgjeld) og boligprisindeksen ved kjøp for en boligkonto. */
+export const bolig = pgTable("bolig", {
+  kontoId: integer("konto_id")
+    .primaryKey()
+    .references(() => konto.id, { onDelete: "cascade" }),
+  kjopesum: numeric("kjopesum", { precision: 16, scale: 2, mode: "number" }).notNull(),
+  indeksVedKjop: numeric("indeks_ved_kjop", { precision: 12, scale: 4, mode: "number" }).notNull(),
+});
+
+/**
+ * Boligprisindeksen per måned, ført manuelt i v1. Når indekser hentes, kan
+ * verdiene flyttes til en felles kurstabell (kurs for verdipapir eller indeks).
+ */
+export const boligprisindeks = pgTable(
+  "boligprisindeks",
+  {
+    id: serial("id").primaryKey(),
+    /** Måned på formen «ÅÅÅÅ-MM». */
+    maned: text("maned").notNull().unique(),
+    verdi: numeric("verdi", { precision: 12, scale: 4, mode: "number" }).notNull(),
+    kilde: kilde("kilde").notNull().default("manuell"),
+  },
+  (t) => [check("boligprisindeks_maned_format", manedFormat(t.maned))],
+);
+
+/** Formuesverdien på en bolig for et inntektsår, ført fra skattemeldingen. */
+export const formuesverdi = pgTable(
+  "formuesverdi",
+  {
+    id: serial("id").primaryKey(),
+    kontoId: integer("konto_id")
+      .notNull()
+      .references(() => konto.id, { onDelete: "cascade" }),
+    aar: integer("aar").notNull(),
+    verdi: numeric("verdi", { precision: 16, scale: 2, mode: "number" }).notNull(),
+  },
+  (t) => [unique("formuesverdi_konto_aar").on(t.kontoId, t.aar)],
+);
+
+/** Verdsettelsesrabatt per inntektsår og eiendelstype, som andel (0,2 = 20 %). */
+export const verdsettelsesrabatt = pgTable(
+  "verdsettelsesrabatt",
+  {
+    id: serial("id").primaryKey(),
+    aar: integer("aar").notNull(),
+    eiendelstype: text("eiendelstype").notNull(),
+    sats: numeric("sats", { precision: 6, scale: 5, mode: "number" }).notNull(),
+  },
+  (t) => [
+    unique("verdsettelsesrabatt_aar_type").on(t.aar, t.eiendelstype),
+    check("verdsettelsesrabatt_sats", sql`${t.sats} >= 0 and ${t.sats} <= 1`),
   ],
 );

@@ -1,5 +1,6 @@
 import { erGjeld, KATEGORIER, type Kategori, type Kilde } from "./konto";
 import { maanedFor, type Maaned } from "./maaned";
+import { skattemessigFormue, tomtSkattegrunnlag, type Skattegrunnlag } from "./skatt";
 
 export type KontoForUtregning = {
   id: number;
@@ -8,6 +9,10 @@ export type KontoForUtregning = {
   avsluttet: string | null;
   /** Første måned kontoen skal ha saldo. Mangler den, gjelder kontoen fra første stund. */
   fraMaaned?: Maaned | null;
+  /** Gjeld med pant i boligen (boliglån, fellesgjeld) teller med i belåningsgraden. */
+  pantIBolig?: boolean;
+  /** Eiendelstype for verdsettelsesrabatt. Mangler den, regnes saldoen med full verdi. */
+  eiendelstype?: string | null;
 };
 
 /** Gjeld lagres som positivt beløp og trekkes fra i utregningene. */
@@ -17,6 +22,8 @@ export type MaanedInput = {
   maaned: Maaned;
   kontoer: readonly KontoForUtregning[];
   saldoer: readonly SaldoForUtregning[];
+  /** Verdsettelsesrabatter og formuesverdier. Uten dette regnes alt med full verdi. */
+  skattegrunnlag?: Skattegrunnlag;
 };
 
 export type KontoIMaaned = {
@@ -37,6 +44,10 @@ export type Maanedsresultat = {
   sumEiendeler: number;
   sumGjeld: number;
   nettoformue: number;
+  /** Gjeld med pant i boligen delt på boligens markedsverdi. Null uten boligsaldo. */
+  belaaningsgrad: number | null;
+  /** Sum formuesverdi minus gjeld. Null når en bolig med saldo mangler formuesverdi. */
+  skattemessigFormue: number | null;
 };
 
 const tommeSummer = (): Record<Kategori, number> =>
@@ -52,7 +63,23 @@ export function skalHaSaldo(konto: KontoForUtregning, maaned: Maaned): boolean {
   return startet && aapen;
 }
 
-export function beregnMaaned({ maaned, kontoer, saldoer }: MaanedInput): Maanedsresultat {
+function belaaningsgrad(
+  kontoer: readonly KontoForUtregning[],
+  saldoer: readonly SaldoForUtregning[],
+  markedsverdiBolig: number,
+): number | null {
+  if (markedsverdiBolig <= 0) return null;
+  const medPant = new Set(kontoer.filter((k) => erGjeld(k.kategori) && k.pantIBolig).map((k) => k.id));
+  const gjeldMedPant = saldoer.filter((s) => medPant.has(s.kontoId)).reduce((sum, s) => sum + s.belop, 0);
+  return gjeldMedPant / markedsverdiBolig;
+}
+
+export function beregnMaaned({
+  maaned,
+  kontoer,
+  saldoer,
+  skattegrunnlag = tomtSkattegrunnlag,
+}: MaanedInput): Maanedsresultat {
   const kategoriFor = new Map(kontoer.map((k) => [k.id, k.kategori]));
   const sumPerKategori = saldoer.reduce((summer, s) => {
     const kategori = kategoriFor.get(s.kontoId);
@@ -74,5 +101,7 @@ export function beregnMaaned({ maaned, kontoer, saldoer }: MaanedInput): Maaneds
     sumEiendeler,
     sumGjeld,
     nettoformue: sumEiendeler - sumGjeld,
+    belaaningsgrad: belaaningsgrad(kontoer, saldoer, sumPerKategori.bolig),
+    skattemessigFormue: skattemessigFormue({ maaned, kontoer, saldoer, skattegrunnlag }),
   };
 }

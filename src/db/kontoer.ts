@@ -24,7 +24,22 @@ export async function gjenaapneKonto(id: number): Promise<void> {
   await db().update(konto).set({ avsluttet: null }).where(eq(konto.id, id));
 }
 
+/** Eiendelstype for verdsettelsesrabatt og om gjelden har pant i boligen. */
+export async function oppdaterKontoegenskaper(
+  id: number,
+  egenskaper: { eiendelstype: string | null; pantIBolig: boolean },
+): Promise<void> {
+  await db().update(konto).set(egenskaper).where(eq(konto.id, id));
+}
+
 /** Kontoen slik utregningsmodulen trenger den. Kontoen gjelder fra måneden den ble opprettet. */
 export function tilUtregning(k: Konto): KontoForUtregning {
-  return { id: k.id, kategori: k.kategori, avsluttet: k.avsluttet, fraMaaned: k.opprettet.toISOString().slice(0, 7) };
+  return {
+    id: k.id,
+    kategori: k.kategori,
+    avsluttet: k.avsluttet,
+    fraMaaned: k.opprettet.toISOString().slice(0, 7),
+    pantIBolig: k.pantIBolig,
+    eiendelstype: k.eiendelstype,
+  };
 }
