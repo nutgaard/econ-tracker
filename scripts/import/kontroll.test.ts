@@ -19,13 +19,13 @@ const arketsTall: Kontrolltall = {
 
 const lagPlan = (tall: Kontrolltall = arketsTall): Importplan => ({
   kontoer: [
-    { navn: "Bank", kategori: "bankinnskudd" },
-    { navn: "Fond", kategori: "finansielle_investeringer", eiendelstype: "aksjefond" },
-    { navn: "Krypto", kategori: "finansielle_investeringer", eiendelstype: "krypto" },
-    { navn: "Hytte", kategori: "bolig" },
-    { navn: "Ting", kategori: "losore", eiendelstype: "losore" },
-    { navn: "Boliglån", kategori: "gjeld", pantIBolig: true },
-    { navn: "Studielån", kategori: "gjeld" },
+    { navn: "Bank", kategori: "bankinnskudd", kontotype: "manuell" },
+    { navn: "Fond", kategori: "finansielle_investeringer", eiendelstype: "aksjefond", kontotype: "manuell" },
+    { navn: "Krypto", kategori: "finansielle_investeringer", eiendelstype: "krypto", kontotype: "krypto", kryptokilde: "coinbase" },
+    { navn: "Hytte", kategori: "bolig", kontotype: "manuell" },
+    { navn: "Ting", kategori: "losore", eiendelstype: "losore", kontotype: "manuell" },
+    { navn: "Boliglån", kategori: "gjeld", pantIBolig: true, kontotype: "manuell" },
+    { navn: "Studielån", kategori: "gjeld", kontotype: "manuell" },
   ],
   manedsavslutninger: [
     {

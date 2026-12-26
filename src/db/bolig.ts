@@ -1,28 +1,24 @@
 import "server-only";
-import { eq } from "drizzle-orm";
 import type { Bolig, Indeksverdi } from "@/domain/bolig";
 import { indeksverdier } from "@/domain/indekskurs";
 import type { Maaned } from "@/domain/maaned";
 import { db } from ".";
 import { fjernIndekskurser, hentIndekskurser, lagreIndekskurs } from "./kurser";
-import { bolig, konto } from "./schema";
+import { bolig } from "./schema";
 
 export async function hentBoliger(): Promise<Bolig[]> {
   return db().select().from(bolig);
 }
 
-/** Fører kjøpesum og indeks ved kjøp. Boligens saldo blir da utregnet. */
+/** Fører kjøpesum og indeks ved kjøp. Saldoen regnes ut når kontotypen er bolig. */
 export async function lagreBolig(ny: Bolig): Promise<void> {
-  await db().batch([
-    db()
-      .insert(bolig)
-      .values(ny)
-      .onConflictDoUpdate({
-        target: bolig.kontoId,
-        set: { kjopesum: ny.kjopesum, indeksVedKjop: ny.indeksVedKjop },
-      }),
-    db().update(konto).set({ kilde: "utregnet" }).where(eq(konto.id, ny.kontoId)),
-  ]);
+  await db()
+    .insert(bolig)
+    .values(ny)
+    .onConflictDoUpdate({
+      target: bolig.kontoId,
+      set: { kjopesum: ny.kjopesum, indeksVedKjop: ny.indeksVedKjop },
+    });
 }
 
 /** Boligprisindeksen per måned, eldste først. En manuell verdi går foran en hentet. */

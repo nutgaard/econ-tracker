@@ -2,7 +2,7 @@ import "server-only";
 import { asc, desc, eq, sql } from "drizzle-orm";
 import type { Fondstransaksjon, Kurs } from "@/domain/fond";
 import { db } from ".";
-import { fondstransaksjon, konto, verdipapir, verdipapirkurs } from "./schema";
+import { fondstransaksjon, verdipapir, verdipapirkurs } from "./schema";
 
 export type Verdipapir = typeof verdipapir.$inferSelect;
 export type LagretFondstransaksjon = Fondstransaksjon & { id: number };
@@ -59,9 +59,4 @@ export async function lagreKurs(kurs: Kurs): Promise<void> {
       target: [verdipapirkurs.verdipapirId, verdipapirkurs.dato, verdipapirkurs.kilde],
       set: { verdi: sql`excluded.verdi`, oppdatert: sql`now()` },
     });
-}
-
-/** Gjør en konto til fondskonto, så saldoen regnes ut fra transaksjonene. */
-export async function gjorTilFondskonto(kontoId: number): Promise<void> {
-  await db().update(konto).set({ fondskonto: true, kilde: "utregnet" }).where(eq(konto.id, kontoId));
 }

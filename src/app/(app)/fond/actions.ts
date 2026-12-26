@@ -3,13 +3,8 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/auth/current-user";
-import {
-  gjorTilFondskonto,
-  lagreKurs,
-  leggTilFondstransaksjon,
-  opprettVerdipapir,
-  slettFondstransaksjon,
-} from "@/db/fond";
+import { ugyldigeParam } from "@/lib/ugyldige";
+import { lagreKurs, leggTilFondstransaksjon, opprettVerdipapir, slettFondstransaksjon } from "@/db/fond";
 import { lesAndelskurs, lesFondstransaksjon } from "@/domain/fondsskjema";
 
 const tekst = (formData: FormData, navn: string) => String(formData.get(navn) ?? "").trim();
@@ -18,7 +13,7 @@ const tekst = (formData: FormData, navn: string) => String(formData.get(navn) ??
 export type Fondsskjema = "transaksjon" | "kurs";
 
 function visFeil(skjema: Fondsskjema, ugyldige: readonly string[]): never {
-  redirect(`/fond?skjema=${skjema}&ugyldig=${ugyldige.join(",")}`);
+  redirect(`/fond?skjema=${skjema}&${ugyldigeParam(ugyldige)}`);
 }
 
 function ferdig(): never {
@@ -64,13 +59,5 @@ export async function lagreAndelskursAction(formData: FormData): Promise<void> {
   });
   if (lest.type === "feil") visFeil("kurs", lest.ugyldige);
   await lagreKurs(lest.verdi);
-  ferdig();
-}
-
-export async function gjorTilFondskontoAction(formData: FormData): Promise<void> {
-  await requireUser();
-  const kontoId = Number(tekst(formData, "kontoId"));
-  if (!Number.isInteger(kontoId) || kontoId <= 0) return;
-  await gjorTilFondskonto(kontoId);
   ferdig();
 }

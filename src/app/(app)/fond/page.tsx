@@ -3,21 +3,21 @@ import { hentFondstransaksjoner, hentKurser, hentVerdipapirer } from "@/db/fond"
 import { hentKontoer } from "@/db/kontoer";
 import { fondskonto } from "@/domain/fond";
 import { iDag } from "@/lib/tid";
+import { lesUgyldige } from "@/lib/ugyldige";
 import { Muted } from "@/ui/Muted";
 import { PageTitle } from "@/ui/PageTitle";
 import { Row } from "@/ui/Row";
 import { Warning } from "@/ui/Warning";
+import { Kildehint } from "../kontoer/Kildehint";
 import type { Fondsskjema } from "./actions";
 import { Fondskontokort } from "./Fondskontokort";
-import { NyFondskonto } from "./Fondskontoer";
 import { Fondstransaksjoner, NyFondstransaksjon } from "./Transaksjoner";
 import { Verdipapirer } from "./Verdipapirer";
 
 export default async function FondPage({ searchParams }: PageProps<"/fond">) {
   await requireUser();
   const { skjema, ugyldig } = await searchParams;
-  const ugyldigeFor = (s: Fondsskjema) =>
-    new Set(skjema === s ? String(ugyldig ?? "").split(",").filter(Boolean) : []);
+  const ugyldigeFor = (s: Fondsskjema) => lesUgyldige(skjema === s ? ugyldig : undefined);
 
   const [kontoer, verdipapirer, transaksjoner, kurser] = await Promise.all([
     hentKontoer(),
@@ -26,8 +26,7 @@ export default async function FondPage({ searchParams }: PageProps<"/fond">) {
     hentKurser(),
   ]);
   const dato = iDag();
-  const fondskontoer = kontoer.filter((k) => k.fondskonto && !k.avsluttet);
-  const kandidater = kontoer.filter((k) => !k.fondskonto && k.kryptokilde === null && !k.avsluttet && k.kategori === "finansielle_investeringer");
+  const fondskontoer = kontoer.filter((k) => k.kontotype === "fond" && !k.avsluttet);
   const fondsnavn = new Map(verdipapirer.map((v) => [v.id, v.navn]));
   const kontonavn = new Map(kontoer.map((k) => [k.id, k.navn]));
 
@@ -53,7 +52,7 @@ export default async function FondPage({ searchParams }: PageProps<"/fond">) {
         ugyldige={ugyldigeFor("transaksjon")}
       />
       <Verdipapirer verdipapirer={verdipapirer} kurser={kurser} iDag={dato} ugyldigeKursfelt={ugyldigeFor("kurs")} />
-      <NyFondskonto kandidater={kandidater} />
+      <Kildehint title="Fondskonto" valg={["fond"]} />
       <Fondstransaksjoner transaksjoner={transaksjoner} kontonavn={kontonavn} fondsnavn={fondsnavn} />
     </>
   );

@@ -91,8 +91,8 @@ describe("lagImportplan: saldoer", () => {
       lagImportplan([ark(2030, [kolonne(maaned("2030-01"), { Brukskonto: 1, Fondskonto: 2, Diverse: 0 })])], ingenFond, oppsett),
     );
     expect(p.kontoer).toEqual([
-      { navn: "Brukskonto", kategori: "bankinnskudd" },
-      { navn: "Mine fond", kategori: "finansielle_investeringer", eiendelstype: "aksjefond", fondskonto: true },
+      { navn: "Brukskonto", kategori: "bankinnskudd", kontotype: "manuell" },
+      { navn: "Mine fond", kategori: "finansielle_investeringer", eiendelstype: "aksjefond", kontotype: "fond" },
     ]);
   });
 
@@ -184,7 +184,7 @@ describe("lagImportplan: fondstransaksjoner", () => {
       navn: "Mine fond",
       kategori: "finansielle_investeringer",
       eiendelstype: "aksjefond",
-      fondskonto: true,
+      kontotype: "fond",
     });
   });
 

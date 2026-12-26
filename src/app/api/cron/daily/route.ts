@@ -7,6 +7,7 @@ import { lagreHentedeKurser } from "@/db/kurser";
 import { lagreUtkast } from "@/db/utkast";
 import { kjorBeholdningshenting, planleggBeholdningshenting } from "@/domain/beholdningshenting";
 import { hentingsperiode, kildestatuser, kjorKurshenting, planleggKurshenting } from "@/domain/kurshenting";
+import { erKryptokonto } from "@/domain/kontotype";
 import { forrigeMaaned, maanedFor } from "@/domain/maaned";
 import { beholdningskilder, kurskilder } from "@/kilder";
 import { iDag } from "@/lib/tid";
@@ -37,7 +38,7 @@ export async function GET(request: Request) {
   const [verdipapirer, kontoer] = await Promise.all([hentVerdipapirer(), hentKontoer()]);
   const kursjobber = planleggKurshenting({ verdipapirer, ...kurskilder(henter, process.env) });
   const beholdningsjobber = planleggBeholdningshenting({
-    kryptokontoer: kontoer.flatMap((k) => (k.kryptokilde && !k.avsluttet ? [{ id: k.id, kryptokilde: k.kryptokilde }] : [])),
+    kryptokontoer: kontoer.flatMap((k) => (erKryptokonto(k) && k.kryptokilde && !k.avsluttet ? [{ id: k.id, kryptokilde: k.kryptokilde }] : [])),
     kilder: beholdningskilder(henter, process.env),
   });
   const [kurser, beholdninger] = await Promise.all([

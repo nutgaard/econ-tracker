@@ -1,5 +1,6 @@
 import { lesBelop } from "./belop";
 import { erGjeld } from "./konto";
+import { erKryptokonto } from "./kontotype";
 import type { Maaned } from "./maaned";
 import type { KontoForUtregning, SaldoForUtregning } from "./utregning";
 
@@ -54,7 +55,7 @@ export function skattemessigFormue({ maaned, kontoer, saldoer, skattegrunnlag }:
       const formuesverdi = sisteKjente(skattegrunnlag.formuesverdier.filter((f) => f.kontoId === s.kontoId), aar);
       return formuesverdi ? formuesverdi.verdi : null;
     }
-    if (konto.kryptokonto) return s.belop;
+    if (erKryptokonto(konto)) return s.belop;
     return s.belop * (1 - satsFor(skattegrunnlag.verdsettelsesrabatter, konto.eiendelstype, aar));
   });
   if (verdier.some((v) => v === null)) return null;

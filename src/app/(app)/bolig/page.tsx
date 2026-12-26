@@ -3,6 +3,7 @@ import { hentBoligprisindekser, hentBoliger } from "@/db/bolig";
 import { hentKontoer, type Konto } from "@/db/kontoer";
 import { hentSkattegrunnlag } from "@/db/skatt";
 import { markedsverdi, type Bolig, type Indeksverdi } from "@/domain/bolig";
+import { KILDEVALGNAVN } from "@/domain/kontotype";
 import type { Formuesverdi } from "@/domain/skatt";
 import { forrigeMaaned } from "@/domain/maaned";
 import { denneMaaneden } from "@/lib/tid";
@@ -51,9 +52,17 @@ function Kjop({ konto, bolig }: KjopProps) {
   );
 }
 
-type MarkedsverdiProps = { bolig: Bolig | undefined; indeks: Indeksverdi | undefined };
+type MarkedsverdiProps = { konto: Konto; bolig: Bolig | undefined; indeks: Indeksverdi | undefined };
 
-function Markedsverdi({ bolig, indeks }: MarkedsverdiProps) {
+function Markedsverdi({ konto, bolig, indeks }: MarkedsverdiProps) {
+  if (konto.kontotype !== "bolig") {
+    return (
+      <Muted>
+        Saldoen føres manuelt. Velg kilden «{KILDEVALGNAVN.bolig}» under <TextLink href="/kontoer">Kontoer</TextLink>{" "}
+        for å regne den ut fra kjøpesummen.
+      </Muted>
+    );
+  }
   if (!bolig) return <Muted>Før kjøpesum og indeks ved kjøp, så regnes markedsverdien ut hver måned.</Muted>;
   if (!indeks) return <Muted>Ingen boligprisindeks ført ennå.</Muted>;
   return (
@@ -184,7 +193,7 @@ export default async function BoligPage({ searchParams }: PageProps<"/bolig">) {
           <Card key={k.id} title={k.navn}>
             <Stack>
               <Kjop konto={k} bolig={bolig} />
-              <Markedsverdi bolig={bolig} indeks={sisteIndeks} />
+              <Markedsverdi konto={k} bolig={bolig} indeks={sisteIndeks} />
               <Formuesverdier
                 konto={k}
                 formuesverdier={skattegrunnlag.formuesverdier.filter((f) => f.kontoId === k.id)}

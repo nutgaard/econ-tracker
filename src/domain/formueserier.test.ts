@@ -1,14 +1,15 @@
 import { describe, expect, test } from "bun:test";
 import { formuetabell } from "./formuetabell";
 import { formueserier } from "./formueserier";
+import { kontoFor } from "./testdata";
 
 const saldo = (kontoId: number, belop: number) => ({ kontoId, belop, kilde: "manuell" as const });
 
 const kontoer = [
-  { id: 1, kategori: "bankinnskudd" as const, avsluttet: null },
-  { id: 2, kategori: "finansielle_investeringer" as const, avsluttet: null },
-  { id: 3, kategori: "bolig" as const, avsluttet: null },
-  { id: 4, kategori: "gjeld" as const, avsluttet: null },
+  kontoFor(1, "bankinnskudd"),
+  kontoFor(2, "finansielle_investeringer"),
+  kontoFor(3, "bolig"),
+  kontoFor(4, "gjeld"),
 ];
 
 describe("formueserier", () => {

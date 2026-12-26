@@ -1,8 +1,8 @@
 import "server-only";
-import { eq, sql } from "drizzle-orm";
-import type { Kryptobeholdning, Kryptokilde } from "@/domain/krypto";
+import { sql } from "drizzle-orm";
+import type { Kryptobeholdning } from "@/domain/krypto";
 import { db } from ".";
-import { konto, kryptobeholdning } from "./schema";
+import { kryptobeholdning } from "./schema";
 
 /** Alle lagrede beholdninger. Utvalget gjøres av beholdningFor i domenet. */
 export async function hentKryptobeholdninger(): Promise<Kryptobeholdning[]> {
@@ -29,15 +29,4 @@ export async function lagreKryptobeholdninger(beholdninger: readonly Kryptobehol
       target: [kryptobeholdning.kontoId, kryptobeholdning.dato, kryptobeholdning.kilde],
       set: { antall: sql`excluded.antall`, oppdatert: sql`now()` },
     });
-}
-
-/**
- * Gjør en konto til kryptokonto, så saldoen regnes ut som beholdning × BTC/NOK.
- * Eiendelstypen settes til «krypto», som aldri får verdsettelsesrabatt.
- */
-export async function gjorTilKryptokonto(kontoId: number, kryptokilde: Kryptokilde): Promise<void> {
-  await db()
-    .update(konto)
-    .set({ kryptokilde, kilde: "utregnet", eiendelstype: "krypto" })
-    .where(eq(konto.id, kontoId));
 }

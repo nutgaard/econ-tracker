@@ -2,8 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/auth/current-user";
-import { avsluttKonto, gjenaapneKonto, oppdaterKontoegenskaper, opprettKonto } from "@/db/kontoer";
-import { erKategori } from "@/domain/konto";
+import { redirect } from "next/navigation";
+import { avsluttKonto, gjenaapneKonto, oppdaterKontoegenskaper, opprettKonto, settKontotype } from "@/db/kontoer";
+import { erKategori, type Kategori } from "@/domain/konto";
+import { lesKildevalg } from "@/domain/kontotype";
+import { ugyldigeParam } from "@/lib/ugyldige";
 import { iDag } from "@/lib/tid";
 
 export async function opprettKontoAction(formData: FormData): Promise<void> {
@@ -11,7 +14,18 @@ export async function opprettKontoAction(formData: FormData): Promise<void> {
   const navn = String(formData.get("navn") ?? "").trim();
   const kategori = formData.get("kategori");
   if (!navn || !erKategori(kategori)) return;
-  await opprettKonto({ navn, kategori });
+  const oppsett = lesKildevalg(formData.get("kilde"), kategori);
+  if (!oppsett) redirect(`/kontoer?${ugyldigeParam(["kilde"])}`);
+  await opprettKonto({ navn, kategori, ...oppsett });
+  revalidatePath("/", "layout");
+}
+
+/** Velger hvordan saldoen på kontoen fylles ut. Valget må passe kategorien. */
+export async function settKildeAction(id: number, kategori: Kategori, formData: FormData): Promise<void> {
+  await requireUser();
+  const oppsett = lesKildevalg(formData.get("kilde"), kategori);
+  if (!oppsett) redirect(`/kontoer?${ugyldigeParam(["kilde"])}`);
+  await settKontotype(id, oppsett);
   revalidatePath("/", "layout");
 }
 

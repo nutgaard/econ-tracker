@@ -19,15 +19,14 @@ export type Opptelling = {
   nyeFondstransaksjoner: number;
 };
 
-/** Ny konto fra importen. Fond- og kryptokontoer får kilde utregnet, slik appen gjør når en konto gjøres om. */
+/** Ny konto fra importen, med kontotypen fra importplanen. */
 const nyKonto = (k: KontoImport) => ({
   navn: k.navn,
   kategori: k.kategori,
-  kilde: k.fondskonto || k.kryptokilde ? ("utregnet" as const) : ("manuell" as const),
+  kontotype: k.kontotype,
   eiendelstype: k.eiendelstype ?? null,
   pantIBolig: k.pantIBolig ?? false,
   kryptokilde: k.kryptokilde ?? null,
-  fondskonto: k.fondskonto ?? false,
 });
 
 /** Kontoene kobles på navn. En konto som finnes fra før, brukes som den er. */

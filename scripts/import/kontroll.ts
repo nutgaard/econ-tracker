@@ -1,7 +1,8 @@
 import { beregnMaaned, type KontoForUtregning, type Maanedsresultat } from "../../src/domain/utregning";
+import { erKryptokonto } from "../../src/domain/kontotype";
 import { inntektsaar, satsFor } from "../../src/domain/skatt";
 import type { Kontrolltall, Periode } from "./aarsark";
-import type { Importplan, KontoImport, SaldoImport } from "./importplan";
+import type { Importplan, SaldoImport } from "./importplan";
 
 /** Én sum i én kolonne: arkets tall mot appens, og avviket ADR 0002 tillater. */
 export type Sjekk = {
@@ -17,8 +18,6 @@ export type Sjekk = {
 /** Saldoene er avrundet til øre, så hver saldo kan flytte en sum med en halv øre. */
 const OERE_PER_SALDO = 0.005;
 const BROKTOLERANSE = 1e-6;
-
-const erKrypto = (k: KontoImport) => k.kryptokilde !== undefined || k.eiendelstype === "krypto";
 
 const maanedFor = (p: Periode) => (p.type === "maaned" ? p.maaned : p.dato.slice(0, 7));
 
@@ -54,15 +53,16 @@ export function kontroller(plan: Importplan, kryptorabatt: string): Sjekk[] {
     id: i + 1,
     kategori: k.kategori,
     avsluttet: null,
-    pantIBolig: k.pantIBolig,
-    eiendelstype: k.eiendelstype,
-    kryptokonto: k.kryptokilde !== undefined,
+    fraMaaned: null,
+    pantIBolig: k.pantIBolig ?? false,
+    eiendelstype: k.eiendelstype ?? null,
+    kontotype: k.kontotype,
   }));
   const skattegrunnlag = {
     verdsettelsesrabatter: plan.verdsettelsesrabatter,
     formuesverdier: plan.formuesverdier.map((f) => ({ kontoId: id.get(f.konto) ?? 0, aar: f.aar, verdi: f.verdi })),
   };
-  const kryptokontoer = new Set(plan.kontoer.filter(erKrypto).map((k) => k.navn));
+  const kryptokontoer = new Set(plan.kontoer.filter(erKryptokonto).map((k) => k.navn));
 
   return plan.kontrolltall.flatMap(({ periode, tall }) => {
     const maaned = maanedFor(periode);

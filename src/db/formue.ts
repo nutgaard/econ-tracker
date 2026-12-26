@@ -2,7 +2,7 @@ import "server-only";
 import type { AvslutningForTabell } from "@/domain/formuetabell";
 import type { Skattegrunnlag } from "@/domain/skatt";
 import type { KontoForUtregning } from "@/domain/utregning";
-import { hentKontoer, tilUtregning, type Konto } from "./kontoer";
+import { hentKontoerForUtregning, type Konto } from "./kontoer";
 import { hentManedsavslutninger } from "./manedsavslutninger";
 import { hentSkattegrunnlag } from "./skatt";
 
@@ -20,10 +20,10 @@ export type Formuegrunnlag = {
 
 /** Alt formuetabellen og månedssidene trenger, hentet i parallell. */
 export async function hentFormuegrunnlag(): Promise<Formuegrunnlag> {
-  const [kontoer, avslutninger, skattegrunnlag] = await Promise.all([
-    hentKontoer(),
+  const [{ kontoer, forUtregning }, avslutninger, skattegrunnlag] = await Promise.all([
+    hentKontoerForUtregning(),
     hentManedsavslutninger(),
     hentSkattegrunnlag(),
   ]);
-  return { kontoer, kontoerForUtregning: kontoer.map(tilUtregning), avslutninger, skattegrunnlag };
+  return { kontoer, kontoerForUtregning: forUtregning, avslutninger, skattegrunnlag };
 }

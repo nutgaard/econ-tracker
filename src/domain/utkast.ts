@@ -20,14 +20,9 @@ const ferske = <K extends { dato: string }>(kurser: readonly K[], dato: string):
   return kurser.filter((k) => k.dato >= tidligst);
 };
 
-export type KontoForUtkast = Pick<KontoForUtregning, "id" | "kategori" | "avsluttet"> & {
-  fondskonto: boolean;
-  kryptokonto: boolean;
-};
-
 export type UtkastInput = {
   maaned: Maaned;
-  kontoer: readonly KontoForUtkast[];
+  kontoer: readonly KontoForUtregning[];
   boliger: readonly Bolig[];
   fondstransaksjoner: readonly Fondstransaksjon[];
   verdipapirkurser: readonly Kurs[];
@@ -118,18 +113,28 @@ function boligutfall(bolig: Bolig, input: UtkastInput): Kontoutfall {
   return { saldo: { kontoId: bolig.kontoId, belop: markedsverdi(bolig, indeks.verdi), kilde: "utregnet" } };
 }
 
-function kontoutfall(konto: KontoForUtkast, dato: string, input: UtkastInput): Kontoutfall {
-  const bolig = input.boliger.find((b) => b.kontoId === konto.id);
-  if (bolig) return boligutfall(bolig, input);
-  if (konto.fondskonto) return fondsutfall(konto.id, dato, input);
-  if (konto.kryptokonto) return kryptoutfall(konto.id, dato, input);
-  return { hull: [{ kontoId: konto.id, type: "manuell" }] };
+const manuell = (kontoId: number): Kontoutfall => ({ hull: [{ kontoId, type: "manuell" }] });
+
+/** Kontotypen avgjør hvordan saldoen fylles ut. En bolig uten kjøpesum må føres manuelt. */
+function kontoutfall(konto: KontoForUtregning, dato: string, input: UtkastInput): Kontoutfall {
+  switch (konto.kontotype) {
+    case "fond":
+      return fondsutfall(konto.id, dato, input);
+    case "krypto":
+      return kryptoutfall(konto.id, dato, input);
+    case "bolig": {
+      const bolig = input.boliger.find((b) => b.kontoId === konto.id);
+      return bolig ? boligutfall(bolig, input) : manuell(konto.id);
+    }
+    case "manuell":
+      return manuell(konto.id);
+  }
 }
 
 /**
  * Utkastet til månedsavslutning: saldoene som kan hentes eller regnes ut med
- * kursene fra siste virkedag, og hullene som må fylles. Avsluttede kontoer tas
- * ikke med.
+ * kursene fra siste virkedag, og hullene som må fylles. Avsluttede kontoer og
+ * kontoer som ikke har startet ennå (se startmaaned), tas ikke med.
  */
 export function lagUtkast(input: UtkastInput): Utkast {
   const dato = sisteVirkedag(input.maaned);
@@ -148,7 +153,7 @@ export function lagUtkast(input: UtkastInput): Utkast {
 export type LagretSaldo = { kontoId: number; kilde: Kilde; overstyrt: boolean };
 
 /** En saldo du har ført eller overstyrt. Utkastet rører den aldri. */
-const erFort = (s: LagretSaldo) => s.kilde === "manuell" || s.overstyrt;
+export const erFort = (s: { kilde: Kilde; overstyrt?: boolean }) => s.kilde === "manuell" || Boolean(s.overstyrt);
 
 export type Utkastendringer = {
   /** Saldoer som skal lagres (upsert) med kilden fra utkastet. */

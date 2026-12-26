@@ -1,8 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { beregnMaaned } from "./utregning";
+import { beregnMaaned, type KontoForUtregning } from "./utregning";
 import type { Kategori } from "./konto";
+import { kontoFor } from "./testdata";
 
-const konto = (id: number, kategori: Kategori, avsluttet: string | null = null) => ({ id, kategori, avsluttet });
+const konto = (id: number, kategori: Kategori, avsluttet: string | null = null) => kontoFor(id, kategori, { avsluttet });
 const saldo = (kontoId: number, belop: number) => ({ kontoId, belop, kilde: "manuell" as const });
 
 describe("beregnMaaned: nettoformue", () => {
@@ -94,7 +95,7 @@ describe("beregnMaaned: andel av formue", () => {
 describe("beregnMaaned: kontoer som mangler", () => {
   type Tilfelle = {
     navn: string;
-    konto: { id: number; kategori: Kategori; avsluttet: string | null; fraMaaned?: string | null };
+    konto: KontoForUtregning;
     saldoer: ReturnType<typeof saldo>[];
     mangler: boolean;
     vises: boolean;
@@ -139,14 +140,14 @@ describe("beregnMaaned: kontoer som mangler", () => {
     },
     {
       navn: "konto som starter i en senere måned mangler ikke og vises ikke",
-      konto: { ...konto(1, "bankinnskudd"), fraMaaned: "2025-06" },
+      konto: kontoFor(1, "bankinnskudd", { fraMaaned: "2025-06" }),
       saldoer: [],
       mangler: false,
       vises: false,
     },
     {
       navn: "konto som startet denne måneden mangler",
-      konto: { ...konto(1, "bankinnskudd"), fraMaaned: "2025-03" },
+      konto: kontoFor(1, "bankinnskudd", { fraMaaned: "2025-03" }),
       saldoer: [],
       mangler: true,
       vises: true,
@@ -254,7 +255,7 @@ describe("beregnMaaned: skattemessig formue", () => {
   test("en kryptokonto regnes med full verdi selv om eiendelstypen har en sats", () => {
     const resultat = beregnMaaned({
       maaned: "2024-06",
-      kontoer: [{ ...konto(2, "finansielle_investeringer"), eiendelstype: "aksjefond", kryptokonto: true }],
+      kontoer: [{ ...konto(2, "finansielle_investeringer"), eiendelstype: "aksjefond", kontotype: "krypto" as const }],
       saldoer: [saldo(2, 10_000)],
       skattegrunnlag: { verdsettelsesrabatter, formuesverdier },
     });

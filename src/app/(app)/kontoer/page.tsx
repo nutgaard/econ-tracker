@@ -1,6 +1,8 @@
 import { requireUser } from "@/auth/current-user";
 import { hentKontoer, type Konto } from "@/db/kontoer";
 import { erGjeld, KATEGORIER, KATEGORINAVN } from "@/domain/konto";
+import { KILDEVALG, KILDEVALGNAVN, kildeFor, kildevalgFor, tilKildevalg, type Kildevalg } from "@/domain/kontotype";
+import { lesUgyldige } from "@/lib/ugyldige";
 import { ActionButton } from "@/ui/ActionButton";
 import { Button } from "@/ui/Button";
 import { Checkbox } from "@/ui/Checkbox";
@@ -13,9 +15,17 @@ import { Select } from "@/ui/Select";
 import { SourceBadge } from "@/ui/SourceBadge";
 import { Table, Td, Th, Tr } from "@/ui/Table";
 import { TextLink } from "@/ui/TextLink";
-import { avsluttKontoAction, gjenaapneKontoAction, oppdaterKontoegenskaperAction, opprettKontoAction } from "./actions";
+import { Warning } from "@/ui/Warning";
+import {
+  avsluttKontoAction,
+  gjenaapneKontoAction,
+  oppdaterKontoegenskaperAction,
+  opprettKontoAction,
+  settKildeAction,
+} from "./actions";
 
 const kategorivalg = KATEGORIER.map((k) => ({ value: k, label: KATEGORINAVN[k] }));
+const kildevalg = (valg: readonly Kildevalg[]) => valg.map((v) => ({ value: v, label: KILDEVALGNAVN[v] }));
 
 function NyKonto() {
   return (
@@ -28,8 +38,12 @@ function NyKonto() {
           <Field label="Kategori">
             <Select name="kategori" options={kategorivalg} />
           </Field>
+          <Field label="Kilde">
+            <Select name="kilde" options={kildevalg(KILDEVALG)} />
+          </Field>
           <Button>Opprett</Button>
         </Row>
+        <Muted small>Fond og krypto krever Finansielle investeringer, boligprisindeksen krever Bolig.</Muted>
       </form>
     </Card>
   );
@@ -59,6 +73,24 @@ function Egenskaper({ konto }: EgenskaperProps) {
   );
 }
 
+type KildeProps = { konto: Konto };
+
+/** Kilden saldoen får, og valget av hvordan den fylles ut når kategorien har flere. */
+function Kilde({ konto }: KildeProps) {
+  const valg = kildevalgFor(konto.kategori);
+  const kilde = <SourceBadge source={kildeFor(konto.kontotype)} />;
+  if (valg.length < 2) return kilde;
+  return (
+    <form action={settKildeAction.bind(null, konto.id, konto.kategori)}>
+      <Row>
+        {kilde}
+        <Select name="kilde" options={kildevalg(valg)} defaultValue={tilKildevalg(konto)} />
+        <Button variant="ghost">Lagre</Button>
+      </Row>
+    </form>
+  );
+}
+
 type KontoradProps = { konto: Konto };
 
 function Kontorad({ konto }: KontoradProps) {
@@ -67,7 +99,7 @@ function Kontorad({ konto }: KontoradProps) {
       <Td strong>{konto.navn}</Td>
       <Td>{KATEGORINAVN[konto.kategori]}</Td>
       <Td>
-        <SourceBadge source={konto.kilde} />
+        <Kilde konto={konto} />
       </Td>
       <Td>
         <Egenskaper konto={konto} />
@@ -88,12 +120,14 @@ function Kontorad({ konto }: KontoradProps) {
   );
 }
 
-export default async function KontoerPage() {
+export default async function KontoerPage({ searchParams }: PageProps<"/kontoer">) {
   await requireUser();
+  const ugyldige = lesUgyldige((await searchParams).ugyldig);
   const kontoer = await hentKontoer();
 
   return (
     <>
+      {ugyldige.has("kilde") && <Warning>Kilden passer ikke kategorien. Ingenting er lagret.</Warning>}
       <NyKonto />
       <Card title="Kontoer">
         {kontoer.length === 0 ? (

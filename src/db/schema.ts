@@ -15,39 +15,42 @@ import {
 } from "drizzle-orm/pg-core";
 import { INDEKSER } from "../domain/indekskurs";
 import { KATEGORIER, KILDER } from "../domain/konto";
+import { KONTOTYPER } from "../domain/kontotype";
 import { KRYPTOKILDER } from "../domain/krypto";
 
 export const kategori = pgEnum("kategori", KATEGORIER);
 export const kilde = pgEnum("kilde", KILDER);
 export const indeks = pgEnum("indeks", INDEKSER);
 export const kryptokilde = pgEnum("kryptokilde", KRYPTOKILDER);
+export const kontotype = pgEnum("kontotype", KONTOTYPER);
 
 const manedFormat = (kolonne: unknown) => sql`${kolonne} ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'`;
 
 const opprettet = () => timestamp("opprettet", { withTimezone: true }).notNull().defaultNow();
 
 /** Én eiendel eller gjeldspost som følges over tid. */
-export const konto = pgTable("konto", {
-  id: serial("id").primaryKey(),
-  navn: text("navn").notNull(),
-  kategori: kategori("kategori").notNull(),
-  /** Hvordan saldoen fylles ut i månedsavslutningen. */
-  kilde: kilde("kilde").notNull().default("manuell"),
-  /** Eiendelstype for verdsettelsesrabatt (f.eks. «aksjefond», «krypto»). Null gir full verdi. */
-  eiendelstype: text("eiendelstype"),
-  /** Null betyr at kontoen er åpen. Historikken blir liggende når kontoen avsluttes. */
-  avsluttet: date("avsluttet", { mode: "string" }),
-  /** Saldoen regnes ut fra fondstransaksjoner og andelskurser (beholdning × andelskurs). */
-  fondskonto: boolean("fondskonto").notNull().default(false),
-  /** Gjeld med pant i boligen (boliglån, fellesgjeld) teller med i belåningsgraden. */
-  pantIBolig: boolean("pant_i_bolig").notNull().default(false),
-  /**
-   * Satt for en kryptokonto: saldoen regnes ut som BTC-beholdning × BTC/NOK, og
-   * beholdningen hentes fra Coinbase («coinbase») eller føres for hånd («manuell»).
-   */
-  kryptokilde: kryptokilde("kryptokilde"),
-  opprettet: opprettet(),
-});
+export const konto = pgTable(
+  "konto",
+  {
+    id: serial("id").primaryKey(),
+    navn: text("navn").notNull(),
+    kategori: kategori("kategori").notNull(),
+    /** Hvordan saldoen fylles ut i månedsavslutningen. Kilden følger av den (se kildeFor). */
+    kontotype: kontotype("kontotype").notNull().default("manuell"),
+    /** Eiendelstype for verdsettelsesrabatt (f.eks. «aksjefond», «krypto»). Null gir full verdi. */
+    eiendelstype: text("eiendelstype"),
+    /** Null betyr at kontoen er åpen. Historikken blir liggende når kontoen avsluttes. */
+    avsluttet: date("avsluttet", { mode: "string" }),
+    /** Gjeld med pant i boligen (boliglån, fellesgjeld) teller med i belåningsgraden. */
+    pantIBolig: boolean("pant_i_bolig").notNull().default(false),
+    /** Satt bare for en kryptokonto: beholdningen hentes fra Coinbase eller føres for hånd. */
+    kryptokilde: kryptokilde("kryptokilde"),
+    opprettet: opprettet(),
+  },
+  (t) => [
+    check("konto_kryptokilde_bare_for_krypto", sql`(${t.kryptokilde} is not null) = (${t.kontotype} = 'krypto')`),
+  ],
+);
 
 /** Saldoene på alle kontoer ved utgangen av en måned. */
 export const manedsavslutning = pgTable(

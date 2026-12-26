@@ -1,20 +1,22 @@
 import { erGjeld, KATEGORIER, type Kategori, type Kilde } from "./konto";
+import type { Kontotype } from "./kontotype";
 import { maanedFor, type Maaned } from "./maaned";
 import { skattemessigFormue, tomtSkattegrunnlag, type Skattegrunnlag } from "./skatt";
 
+/** En konto slik utregningene, skatten og utkastet trenger den. Lages ett sted (tilUtregning). */
 export type KontoForUtregning = {
   id: number;
   kategori: Kategori;
   /** Dato kontoen ble avsluttet («ÅÅÅÅ-MM-DD»), eller null om den er åpen. */
   avsluttet: string | null;
-  /** Første måned kontoen skal ha saldo. Mangler den, gjelder kontoen fra første stund. */
-  fraMaaned?: Maaned | null;
+  /** Første måned kontoen skal ha saldo (se startmaaned). Null betyr fra første stund. */
+  fraMaaned: Maaned | null;
   /** Gjeld med pant i boligen (boliglån, fellesgjeld) teller med i belåningsgraden. */
-  pantIBolig?: boolean;
-  /** Eiendelstype for verdsettelsesrabatt. Mangler den, regnes saldoen med full verdi. */
-  eiendelstype?: string | null;
-  /** Kryptokontoer får aldri verdsettelsesrabatt i skattemessig formue. */
-  kryptokonto?: boolean;
+  pantIBolig: boolean;
+  /** Eiendelstype for verdsettelsesrabatt. Null gir full verdi. */
+  eiendelstype: string | null;
+  /** Hvordan saldoen fylles ut, og dermed kilden (se kildeFor). */
+  kontotype: Kontotype;
 };
 
 /** Gjeld lagres som positivt beløp og trekkes fra i utregningene. */
@@ -65,7 +67,7 @@ const tommeSummer = (): Record<Kategori, number> =>
  * Om kontoen skal ha saldo i måneden: den har startet, og den er ikke avsluttet
  * i løpet av måneden eller tidligere.
  */
-export function skalHaSaldo(konto: KontoForUtregning, maaned: Maaned): boolean {
+export function skalHaSaldo(konto: Pick<KontoForUtregning, "fraMaaned" | "avsluttet">, maaned: Maaned): boolean {
   const startet = !konto.fraMaaned || konto.fraMaaned <= maaned;
   const aapen = konto.avsluttet === null || maanedFor(konto.avsluttet) > maaned;
   return startet && aapen;

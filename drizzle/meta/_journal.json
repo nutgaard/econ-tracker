@@ -57,6 +57,20 @@
       "when": 1798288150965,
       "tag": "0007_fondstransaksjon_nokkel",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798288766610,
+      "tag": "0008_kontotype",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798288776832,
+      "tag": "0009_fjern_konto_kilde",
+      "breakpoints": true
     }
   ]
 }

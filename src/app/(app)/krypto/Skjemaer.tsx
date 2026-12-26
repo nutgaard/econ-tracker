@@ -10,7 +10,7 @@ import { Row } from "@/ui/Row";
 import { Select } from "@/ui/Select";
 import { SourceBadge } from "@/ui/SourceBadge";
 import { Stack } from "@/ui/Stack";
-import { gjorTilKryptokontoAction, lagreBeholdningAction, lagreBtcKursAction } from "./actions";
+import { lagreBeholdningAction, lagreBtcKursAction } from "./actions";
 
 type BeholdningProps = { kryptokontoer: readonly Konto[]; iDag: string; ugyldige: ReadonlySet<string> };
 
@@ -71,43 +71,6 @@ export function NyBtcKurs({ sisteKurs, iDag, ugyldige }: KursProps) {
           <Button variant="ghost">Før kurs</Button>
         </Row>
       </form>
-    </Card>
-  );
-}
-
-type KryptokontoProps = { kandidater: readonly Konto[] };
-
-/** Gjør en konto for finansielle investeringer til kryptokonto, så saldoen regnes ut. */
-export function NyKryptokonto({ kandidater }: KryptokontoProps) {
-  return (
-    <Card title="Kryptokonto">
-      {kandidater.length === 0 ? (
-        <Muted>Opprett en konto med kategorien Finansielle investeringer under Kontoer for å føre krypto på den.</Muted>
-      ) : (
-        <form action={gjorTilKryptokontoAction}>
-          <Stack>
-            <Row>
-              <Field label="Konto">
-                <Select name="kontoId" options={kandidater.map((k) => ({ value: String(k.id), label: k.navn }))} />
-              </Field>
-              <Field label="Beholdning">
-                <Select
-                  name="kryptokilde"
-                  options={[
-                    { value: "coinbase", label: "Hentes fra Coinbase" },
-                    { value: "manuell", label: "Føres manuelt" },
-                  ]}
-                />
-              </Field>
-              <Button variant="ghost">Gjør til kryptokonto</Button>
-            </Row>
-            <Muted small>
-              Saldoen regnes da ut som beholdning × BTC/NOK, uten verdsettelsesrabatt. Saldoer som allerede er ført, blir
-              stående.
-            </Muted>
-          </Stack>
-        </form>
-      )}
     </Card>
   );
 }

@@ -1,0 +1,978 @@
+{
+  "id": "95b19574-5057-403f-8482-c9e19be7d6c5",
+  "prevId": "c32aca55-816d-4b7c-987a-087b0a6d9055",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.bolig": {
+      "name": "bolig",
+      "schema": "",
+      "columns": {
+        "konto_id": {
+          "name": "konto_id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "kjopesum": {
+          "name": "kjopesum",
+          "type": "numeric(16, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "indeks_ved_kjop": {
+          "name": "indeks_ved_kjop",
+          "type": "numeric(12, 4)",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "bolig_konto_id_konto_id_fk": {
+          "name": "bolig_konto_id_konto_id_fk",
+          "tableFrom": "bolig",
+          "tableTo": "konto",
+          "columnsFrom": [
+            "konto_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.boligprisindeks": {
+      "name": "boligprisindeks",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "maned": {
+          "name": "maned",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "verdi": {
+          "name": "verdi",
+          "type": "numeric(12, 4)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kilde": {
+          "name": "kilde",
+          "type": "kilde",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'manuell'"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "boligprisindeks_maned_unique": {
+          "name": "boligprisindeks_maned_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "maned"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "boligprisindeks_maned_format": {
+          "name": "boligprisindeks_maned_format",
+          "value": "\"boligprisindeks\".\"maned\" ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.fondstransaksjon": {
+      "name": "fondstransaksjon",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "konto_id": {
+          "name": "konto_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "verdipapir_id": {
+          "name": "verdipapir_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "dato": {
+          "name": "dato",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "antall": {
+          "name": "antall",
+          "type": "numeric(20, 6)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "andelskurs": {
+          "name": "andelskurs",
+          "type": "numeric(16, 6)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "opprettet": {
+          "name": "opprettet",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "fondstransaksjon_konto_idx": {
+          "name": "fondstransaksjon_konto_idx",
+          "columns": [
+            {
+              "expression": "konto_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "fondstransaksjon_konto_id_konto_id_fk": {
+          "name": "fondstransaksjon_konto_id_konto_id_fk",
+          "tableFrom": "fondstransaksjon",
+          "tableTo": "konto",
+          "columnsFrom": [
+            "konto_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "fondstransaksjon_verdipapir_id_verdipapir_id_fk": {
+          "name": "fondstransaksjon_verdipapir_id_verdipapir_id_fk",
+          "tableFrom": "fondstransaksjon",
+          "tableTo": "verdipapir",
+          "columnsFrom": [
+            "verdipapir_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "fondstransaksjon_naturlig_nokkel": {
+          "name": "fondstransaksjon_naturlig_nokkel",
+          "nullsNotDistinct": false,
+          "columns": [
+            "konto_id",
+            "verdipapir_id",
+            "dato",
+            "antall",
+            "andelskurs"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "fondstransaksjon_antall_ikke_null": {
+          "name": "fondstransaksjon_antall_ikke_null",
+          "value": "\"fondstransaksjon\".\"antall\" <> 0"
+        },
+        "fondstransaksjon_andelskurs_positiv": {
+          "name": "fondstransaksjon_andelskurs_positiv",
+          "value": "\"fondstransaksjon\".\"andelskurs\" > 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.formuesverdi": {
+      "name": "formuesverdi",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "konto_id": {
+          "name": "konto_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "aar": {
+          "name": "aar",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "verdi": {
+          "name": "verdi",
+          "type": "numeric(16, 2)",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "formuesverdi_konto_id_konto_id_fk": {
+          "name": "formuesverdi_konto_id_konto_id_fk",
+          "tableFrom": "formuesverdi",
+          "tableTo": "konto",
+          "columnsFrom": [
+            "konto_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "formuesverdi_konto_aar": {
+          "name": "formuesverdi_konto_aar",
+          "nullsNotDistinct": false,
+          "columns": [
+            "konto_id",
+            "aar"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.indekskurs": {
+      "name": "indekskurs",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "indeks": {
+          "name": "indeks",
+          "type": "indeks",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "dato": {
+          "name": "dato",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "verdi": {
+          "name": "verdi",
+          "type": "numeric(16, 6)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kilde": {
+          "name": "kilde",
+          "type": "kilde",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "oppdatert": {
+          "name": "oppdatert",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "indekskurs_indeks_dato_kilde": {
+          "name": "indekskurs_indeks_dato_kilde",
+          "nullsNotDistinct": false,
+          "columns": [
+            "indeks",
+            "dato",
+            "kilde"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "indekskurs_positiv": {
+          "name": "indekskurs_positiv",
+          "value": "\"indekskurs\".\"verdi\" > 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.kildestatus": {
+      "name": "kildestatus",
+      "schema": "",
+      "columns": {
+        "maal": {
+          "name": "maal",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "kilde": {
+          "name": "kilde",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "lenke": {
+          "name": "lenke",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "melding": {
+          "name": "melding",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "oppdatert": {
+          "name": "oppdatert",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.konto": {
+      "name": "konto",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "navn": {
+          "name": "navn",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kategori": {
+          "name": "kategori",
+          "type": "kategori",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kontotype": {
+          "name": "kontotype",
+          "type": "kontotype",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'manuell'"
+        },
+        "kilde": {
+          "name": "kilde",
+          "type": "kilde",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'manuell'"
+        },
+        "eiendelstype": {
+          "name": "eiendelstype",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "avsluttet": {
+          "name": "avsluttet",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fondskonto": {
+          "name": "fondskonto",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "pant_i_bolig": {
+          "name": "pant_i_bolig",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "kryptokilde": {
+          "name": "kryptokilde",
+          "type": "kryptokilde",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "opprettet": {
+          "name": "opprettet",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "konto_kryptokilde_bare_for_krypto": {
+          "name": "konto_kryptokilde_bare_for_krypto",
+          "value": "(\"konto\".\"kryptokilde\" is not null) = (\"konto\".\"kontotype\" = 'krypto')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.kryptobeholdning": {
+      "name": "kryptobeholdning",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "konto_id": {
+          "name": "konto_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "dato": {
+          "name": "dato",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "antall": {
+          "name": "antall",
+          "type": "numeric(20, 8)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kilde": {
+          "name": "kilde",
+          "type": "kilde",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "oppdatert": {
+          "name": "oppdatert",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "kryptobeholdning_konto_id_konto_id_fk": {
+          "name": "kryptobeholdning_konto_id_konto_id_fk",
+          "tableFrom": "kryptobeholdning",
+          "tableTo": "konto",
+          "columnsFrom": [
+            "konto_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "kryptobeholdning_konto_dato_kilde": {
+          "name": "kryptobeholdning_konto_dato_kilde",
+          "nullsNotDistinct": false,
+          "columns": [
+            "konto_id",
+            "dato",
+            "kilde"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "kryptobeholdning_ikke_negativ": {
+          "name": "kryptobeholdning_ikke_negativ",
+          "value": "\"kryptobeholdning\".\"antall\" >= 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.manedsavslutning": {
+      "name": "manedsavslutning",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "maned": {
+          "name": "maned",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "opprettet": {
+          "name": "opprettet",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "manedsavslutning_maned_unique": {
+          "name": "manedsavslutning_maned_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "maned"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "maned_format": {
+          "name": "maned_format",
+          "value": "\"manedsavslutning\".\"maned\" ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.saldo": {
+      "name": "saldo",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "konto_id": {
+          "name": "konto_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "manedsavslutning_id": {
+          "name": "manedsavslutning_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "nastatus_dato": {
+          "name": "nastatus_dato",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "belop": {
+          "name": "belop",
+          "type": "numeric(16, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kilde": {
+          "name": "kilde",
+          "type": "kilde",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "overstyrt": {
+          "name": "overstyrt",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "oppdatert": {
+          "name": "oppdatert",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "saldo_manedsavslutning_idx": {
+          "name": "saldo_manedsavslutning_idx",
+          "columns": [
+            {
+              "expression": "manedsavslutning_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "saldo_konto_id_konto_id_fk": {
+          "name": "saldo_konto_id_konto_id_fk",
+          "tableFrom": "saldo",
+          "tableTo": "konto",
+          "columnsFrom": [
+            "konto_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "saldo_manedsavslutning_id_manedsavslutning_id_fk": {
+          "name": "saldo_manedsavslutning_id_manedsavslutning_id_fk",
+          "tableFrom": "saldo",
+          "tableTo": "manedsavslutning",
+          "columnsFrom": [
+            "manedsavslutning_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "saldo_konto_manedsavslutning": {
+          "name": "saldo_konto_manedsavslutning",
+          "nullsNotDistinct": false,
+          "columns": [
+            "konto_id",
+            "manedsavslutning_id"
+          ]
+        },
+        "saldo_konto_nastatus": {
+          "name": "saldo_konto_nastatus",
+          "nullsNotDistinct": false,
+          "columns": [
+            "konto_id",
+            "nastatus_dato"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "saldo_manedsavslutning_eller_nastatus": {
+          "name": "saldo_manedsavslutning_eller_nastatus",
+          "value": "(\"saldo\".\"manedsavslutning_id\" is null) <> (\"saldo\".\"nastatus_dato\" is null)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.verdipapir": {
+      "name": "verdipapir",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "navn": {
+          "name": "navn",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "identifikator": {
+          "name": "identifikator",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "opprettet": {
+          "name": "opprettet",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "verdipapir_identifikator_unique": {
+          "name": "verdipapir_identifikator_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "identifikator"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.verdipapirkurs": {
+      "name": "verdipapirkurs",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "verdipapir_id": {
+          "name": "verdipapir_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "dato": {
+          "name": "dato",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "verdi": {
+          "name": "verdi",
+          "type": "numeric(16, 6)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kilde": {
+          "name": "kilde",
+          "type": "kilde",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "oppdatert": {
+          "name": "oppdatert",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "verdipapirkurs_verdipapir_id_verdipapir_id_fk": {
+          "name": "verdipapirkurs_verdipapir_id_verdipapir_id_fk",
+          "tableFrom": "verdipapirkurs",
+          "tableTo": "verdipapir",
+          "columnsFrom": [
+            "verdipapir_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "verdipapirkurs_verdipapir_dato_kilde": {
+          "name": "verdipapirkurs_verdipapir_dato_kilde",
+          "nullsNotDistinct": false,
+          "columns": [
+            "verdipapir_id",
+            "dato",
+            "kilde"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "verdipapirkurs_positiv": {
+          "name": "verdipapirkurs_positiv",
+          "value": "\"verdipapirkurs\".\"verdi\" > 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.verdsettelsesrabatt": {
+      "name": "verdsettelsesrabatt",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "aar": {
+          "name": "aar",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "eiendelstype": {
+          "name": "eiendelstype",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sats": {
+          "name": "sats",
+          "type": "numeric(6, 5)",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "verdsettelsesrabatt_aar_type": {
+          "name": "verdsettelsesrabatt_aar_type",
+          "nullsNotDistinct": false,
+          "columns": [
+            "aar",
+            "eiendelstype"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "verdsettelsesrabatt_sats": {
+          "name": "verdsettelsesrabatt_sats",
+          "value": "\"verdsettelsesrabatt\".\"sats\" >= 0 and \"verdsettelsesrabatt\".\"sats\" <= 1"
+        }
+      },
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {
+    "public.indeks": {
+      "name": "indeks",
+      "schema": "public",
+      "values": [
+        "btc-nok",
+        "boligprisindeks"
+      ]
+    },
+    "public.kategori": {
+      "name": "kategori",
+      "schema": "public",
+      "values": [
+        "bankinnskudd",
+        "finansielle_investeringer",
+        "bolig",
+        "losore",
+        "gjeld"
+      ]
+    },
+    "public.kilde": {
+      "name": "kilde",
+      "schema": "public",
+      "values": [
+        "hentet",
+        "utregnet",
+        "manuell"
+      ]
+    },
+    "public.kontotype": {
+      "name": "kontotype",
+      "schema": "public",
+      "values": [
+        "manuell",
+        "fond",
+        "krypto",
+        "bolig"
+      ]
+    },
+    "public.kryptokilde": {
+      "name": "kryptokilde",
+      "schema": "public",
+      "values": [
+        "coinbase",
+        "manuell"
+      ]
+    }
+  },
+  "schemas": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

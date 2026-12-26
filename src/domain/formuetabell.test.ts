@@ -1,13 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import { formuetabell } from "./formuetabell";
+import { kontoFor } from "./testdata";
 
 const saldo = (kontoId: number, belop: number) => ({ kontoId, belop, kilde: "manuell" as const });
 
 describe("formuetabell", () => {
-  const kontoer = [
-    { id: 1, kategori: "bankinnskudd" as const, avsluttet: null },
-    { id: 2, kategori: "gjeld" as const, avsluttet: null },
-  ];
+  const kontoer = [kontoFor(1, "bankinnskudd"), kontoFor(2, "gjeld")];
 
   test("viser én rad per måned fra første månedsavslutning, med hull der månedsavslutning mangler", () => {
     const rader = formuetabell({
@@ -43,9 +41,9 @@ describe("formuetabell", () => {
     expect(formuetabell({ kontoer, avslutninger: [] })).toEqual([]);
   });
 
-  test("en konto mangler ikke i måneder før den fikk sin første saldo", () => {
+  test("en konto mangler ikke i måneder før startmåneden", () => {
     const rader = formuetabell({
-      kontoer,
+      kontoer: [kontoFor(1, "bankinnskudd"), kontoFor(2, "gjeld", { fraMaaned: "2025-02" })],
       avslutninger: [
         { maaned: "2025-01", saldoer: [saldo(1, 1_000)] },
         { maaned: "2025-02", saldoer: [saldo(1, 1_000), saldo(2, 500)] },
@@ -57,7 +55,7 @@ describe("formuetabell", () => {
 
   test("en ny konto uten saldo mangler fra måneden den ble opprettet", () => {
     const rader = formuetabell({
-      kontoer: [...kontoer, { id: 3, kategori: "losore" as const, avsluttet: null, fraMaaned: "2025-02" }],
+      kontoer: [...kontoer, kontoFor(3, "losore", { fraMaaned: "2025-02" })],
       avslutninger: [
         { maaned: "2025-01", saldoer: [saldo(1, 1_000), saldo(2, 1_000)] },
         { maaned: "2025-02", saldoer: [saldo(1, 1_000), saldo(2, 1_000)] },
@@ -70,7 +68,7 @@ describe("formuetabell", () => {
 describe("formuetabell: skattemessig formue", () => {
   test("bruker satsen for året i hver måned", () => {
     const rader = formuetabell({
-      kontoer: [{ id: 1, kategori: "finansielle_investeringer", avsluttet: null, eiendelstype: "aksjefond" }],
+      kontoer: [kontoFor(1, "finansielle_investeringer", { eiendelstype: "aksjefond" })],
       avslutninger: [
         { maaned: "2024-12", saldoer: [{ kontoId: 1, belop: 100_000, kilde: "manuell" }] },
         { maaned: "2025-01", saldoer: [{ kontoId: 1, belop: 100_000, kilde: "manuell" }] },

@@ -2,11 +2,10 @@ import "server-only";
 import { gjenstaaendeHull, lagUtkast, utkastendringer, type Hull, type Utkast } from "@/domain/utkast";
 import type { Maaned } from "@/domain/maaned";
 import { hentBoliger } from "./bolig";
-import { hentFondstransaksjoner, hentKurser } from "./fond";
+import { hentFondstransaksjoner } from "./fond";
 import { hentKildestatuser } from "./kildestatus";
-import { hentKontoer, tilUtkast } from "./kontoer";
-import { hentKryptobeholdninger } from "./krypto";
-import { hentIndekskurser } from "./kurser";
+import { hentKontoerForUtregning } from "./kontoer";
+import { hentKursgrunnlag } from "./kursgrunnlag";
 import { hentLagredeSaldoer, lagreUtkastendringer } from "./manedsavslutninger";
 
 export type UtkastMedHull = {
@@ -16,28 +15,15 @@ export type UtkastMedHull = {
 };
 
 async function byggUtkast(maaned: Maaned) {
-  const [kontoer, boliger, fondstransaksjoner, verdipapirkurser, btc, boligprisindeks, kryptobeholdninger, kildestatuser, lagrede] =
-    await Promise.all([
-      hentKontoer(),
-      hentBoliger(),
-      hentFondstransaksjoner(),
-      hentKurser(),
-      hentIndekskurser("btc-nok"),
-      hentIndekskurser("boligprisindeks"),
-      hentKryptobeholdninger(),
-      hentKildestatuser(),
-      hentLagredeSaldoer(maaned),
-    ]);
-  const utkast = lagUtkast({
-    maaned,
-    kontoer: kontoer.map(tilUtkast),
-    boliger,
-    fondstransaksjoner,
-    verdipapirkurser,
-    indekskurser: [...btc, ...boligprisindeks],
-    kryptobeholdninger,
-    kildestatuser,
-  });
+  const [{ forUtregning }, boliger, fondstransaksjoner, kursgrunnlag, kildestatuser, lagrede] = await Promise.all([
+    hentKontoerForUtregning(),
+    hentBoliger(),
+    hentFondstransaksjoner(),
+    hentKursgrunnlag(),
+    hentKildestatuser(),
+    hentLagredeSaldoer(maaned),
+  ]);
+  const utkast = lagUtkast({ maaned, kontoer: forUtregning, boliger, fondstransaksjoner, ...kursgrunnlag, kildestatuser });
   return { utkast, lagrede };
 }
 

@@ -1,11 +1,12 @@
 import { erGjeld } from "../../src/domain/konto";
+import type { Kontotype } from "../../src/domain/kontotype";
 import type { Verdsettelsesrabatt } from "../../src/domain/skatt";
 import type { Aarsark, Kolonne, Kontrolltall, Periode } from "./aarsark";
 import type { Fondskjop, Fondskjopsark, Fondsoversikt } from "./fondskjop";
 import type { Kontooppsett, Oppsett } from "./oppsett";
 
 /** En konto som skal finnes i appen. Kontoer kobles på navn. */
-export type KontoImport = Omit<Kontooppsett, "navn"> & { navn: string; fondskonto?: boolean };
+export type KontoImport = Omit<Kontooppsett, "navn"> & { navn: string; kontotype: Kontotype };
 
 /** Saldo slik den lagres: positivt beløp også for gjeld, avrundet til øre. */
 export type SaldoImport = { konto: string; belop: number };
@@ -46,9 +47,11 @@ const unike = <T>(verdier: readonly T[]) => [...new Set(verdier)];
 
 const kontonavn = (oppsett: Oppsett, etikett: string) => oppsett.kontoer[etikett]?.navn ?? etikett;
 
+/** Kontoen fondstransaksjonene føres på, er en fondskonto, og en konto med kryptokilde er en kryptokonto. */
 function kontoImport(oppsett: Oppsett, etikett: string): KontoImport {
   const { navn, ...resten } = oppsett.kontoer[etikett] as Kontooppsett;
-  return { navn: navn ?? etikett, ...resten, ...(etikett === oppsett.fondskonto ? { fondskonto: true } : {}) };
+  const kontotype: Kontotype = resten.kryptokilde ? "krypto" : etikett === oppsett.fondskonto ? "fond" : "manuell";
+  return { navn: navn ?? etikett, ...resten, kontotype };
 }
 
 function radfeil(oppsett: Oppsett, kolonner: readonly Kolonne[]): string[] {

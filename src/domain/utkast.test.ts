@@ -4,7 +4,9 @@ import type { Beholdningskilde } from "@/kilder/beholdningskilde";
 import { kjorBeholdningshenting } from "./beholdningshenting";
 import type { Fondstransaksjon } from "./fond";
 import { kildestatuser, kjorKurshenting, type Hentejobb } from "./kurshenting";
-import { beskrivHull, gjenstaaendeHull, lagUtkast, utkastendringer, type KontoForUtkast, type Utkast, type UtkastInput } from "./utkast";
+import { kontoFor } from "./testdata";
+import type { KontoForUtregning } from "./utregning";
+import { beskrivHull, gjenstaaendeHull, lagUtkast, utkastendringer, type Utkast, type UtkastInput } from "./utkast";
 
 const kilde = (navn: string, kurser: Kurspunkt[]): Kurskilde => ({
   navn,
@@ -30,14 +32,7 @@ async function hent(jobber: Hentejobb[]) {
   };
 }
 
-const konto = (id: number, ekstra: Partial<KontoForUtkast> = {}): KontoForUtkast => ({
-  id,
-  kategori: "finansielle_investeringer",
-  avsluttet: null,
-  fondskonto: false,
-  kryptokonto: false,
-  ...ekstra,
-});
+const konto = (id: number, ekstra: Partial<KontoForUtregning> = {}) => kontoFor(id, "finansielle_investeringer", ekstra);
 
 const tomt: Omit<UtkastInput, "maaned"> = {
   kontoer: [],
@@ -74,7 +69,7 @@ describe("lagUtkast", () => {
       ...tomt,
       ...hentet,
       maaned: "2026-03",
-      kontoer: [konto(1, { fondskonto: true })],
+      kontoer: [konto(1, { kontotype: "fond" })],
       fondstransaksjoner: [kjop(1, 7, 10)],
     });
     expect(utkast.sisteVirkedag).toBe("2026-03-31");
@@ -99,7 +94,7 @@ describe("lagUtkast", () => {
       ...tomt,
       ...hentet,
       maaned: "2024-03",
-      kontoer: [konto(1, { fondskonto: true })],
+      kontoer: [konto(1, { kontotype: "fond" })],
       fondstransaksjoner: [{ ...kjop(1, 7, 10), dato: "2024-01-15" }],
     });
     expect(utkast.sisteVirkedag).toBe("2024-03-27");
@@ -112,7 +107,7 @@ describe("lagUtkast", () => {
       ...tomt,
       ...hentet,
       maaned: "2026-03",
-      kontoer: [konto(1, { fondskonto: true })],
+      kontoer: [konto(1, { kontotype: "fond" })],
       fondstransaksjoner: [kjop(1, 7, 10)],
     });
     expect(utkast.saldoer).toEqual([]);
@@ -134,7 +129,7 @@ describe("lagUtkast", () => {
       ...hentet,
       verdipapirkurser: [gammel],
       maaned: "2026-03",
-      kontoer: [konto(1, { fondskonto: true })],
+      kontoer: [konto(1, { kontotype: "fond" })],
       fondstransaksjoner: [kjop(1, 7, 10)],
     });
     expect(utkast.saldoer).toEqual([]);
@@ -147,7 +142,7 @@ describe("lagUtkast", () => {
       ...tomt,
       ...hentet,
       maaned: "2026-03",
-      kontoer: [konto(1, { fondskonto: true })],
+      kontoer: [konto(1, { kontotype: "fond" })],
       fondstransaksjoner: [kjop(1, 7, 10)],
     });
     expect(utkast.saldoer).toEqual([{ kontoId: 1, belop: 1000, kilde: "utregnet" }]);
@@ -190,7 +185,7 @@ describe("lagUtkast", () => {
         ...tomt,
         ...(await hentKrypto(beholdning(0.5), btc)),
         maaned: "2026-01",
-        kontoer: [konto(2, { kryptokonto: true })],
+        kontoer: [konto(2, { kontotype: "krypto" })],
       });
       expect(utkast.saldoer).toEqual([{ kontoId: 2, belop: 500, kilde: "utregnet" }]);
     });
@@ -200,7 +195,7 @@ describe("lagUtkast", () => {
         ...tomt,
         ...(await hentKrypto(nede, btc)),
         maaned: "2026-01",
-        kontoer: [konto(2, { kryptokonto: true })],
+        kontoer: [konto(2, { kontotype: "krypto" })],
       });
       expect(utkast.saldoer).toEqual([]);
       expect(utkast.hull).toEqual([
@@ -217,7 +212,7 @@ describe("lagUtkast", () => {
         ...tomt,
         ...(await hentKrypto(beholdning(0.5), feilende("btc"))),
         maaned: "2026-01",
-        kontoer: [konto(2, { kryptokonto: true })],
+        kontoer: [konto(2, { kontotype: "krypto" })],
       });
       expect(utkast.hull).toEqual([
         {
@@ -235,7 +230,7 @@ describe("lagUtkast", () => {
         ...(await hent([{ maal: { indeks: "btc-nok" }, kilde: btc }])),
         kryptobeholdninger: [{ kontoId: 2, dato: "2025-06-01", antall: 2, kilde: "manuell" }],
         maaned: "2026-01",
-        kontoer: [konto(2, { kryptokonto: true })],
+        kontoer: [konto(2, { kontotype: "krypto" })],
       });
       expect(utkast.saldoer).toEqual([{ kontoId: 2, belop: 2000, kilde: "utregnet" }]);
     });
@@ -246,7 +241,7 @@ describe("lagUtkast", () => {
         ...(await hent([{ maal: { indeks: "btc-nok" }, kilde: btc }])),
         kryptobeholdninger: [{ kontoId: 2, dato: "2026-01-02", antall: 2, kilde: "hentet" }],
         maaned: "2026-01",
-        kontoer: [konto(2, { kryptokonto: true })],
+        kontoer: [konto(2, { kontotype: "krypto" })],
       });
       expect(utkast.hull.map((h) => h.type)).toEqual(["mangler beholdning"]);
     });
@@ -254,7 +249,7 @@ describe("lagUtkast", () => {
 
   describe("bolig", () => {
     const bolig = { kontoId: 3, kjopesum: 1_000_000, indeksVedKjop: 100 };
-    const boligkonto = konto(3, { kategori: "bolig" });
+    const boligkonto = konto(3, { kategori: "bolig", kontotype: "bolig" });
 
     test("regner ut markedsverdien med boligprisindeksen for måneden", async () => {
       const hentet = await hent([
@@ -287,6 +282,20 @@ describe("lagUtkast", () => {
       const utkast = lagUtkast({ ...tomt, maaned: "2026-03", kontoer: [boligkonto] });
       expect(utkast.hull).toEqual([{ kontoId: 3, type: "manuell" }]);
     });
+
+    test("en bolig med kilde manuell føres manuelt selv om kjøpesummen er ført", () => {
+      const utkast = lagUtkast({ ...tomt, maaned: "2026-03", kontoer: [{ ...boligkonto, kontotype: "manuell" }], boliger: [bolig] });
+      expect(utkast.hull).toEqual([{ kontoId: 3, type: "manuell" }]);
+    });
+  });
+
+  test("utelater kontoer som ikke har startet ennå", () => {
+    const utkast = lagUtkast({
+      ...tomt,
+      maaned: "2026-03",
+      kontoer: [konto(4, { kategori: "bankinnskudd", fraMaaned: "2026-04" }), konto(5, { kategori: "bankinnskudd", fraMaaned: "2026-03" })],
+    });
+    expect(utkast.hull).toEqual([{ kontoId: 5, type: "manuell" }]);
   });
 
   test("melder hull for kontoer uten automatisk kilde, som bankinnskudd og gjeld", () => {
@@ -309,7 +318,7 @@ describe("lagUtkast", () => {
       ...hentet,
       maaned: "2026-03",
       kontoer: [
-        konto(1, { fondskonto: true, avsluttet: "2026-03-15" }),
+        konto(1, { kontotype: "fond", avsluttet: "2026-03-15" }),
         konto(4, { kategori: "bankinnskudd", avsluttet: "2026-01-31" }),
         konto(5, { kategori: "bankinnskudd", avsluttet: "2026-04-02" }),
       ],
@@ -320,7 +329,7 @@ describe("lagUtkast", () => {
   });
 
   test("en fondskonto uten fondstransaksjoner blir et hull, ikke en saldo på 0", () => {
-    const utkast = lagUtkast({ ...tomt, maaned: "2026-03", kontoer: [konto(1, { fondskonto: true })] });
+    const utkast = lagUtkast({ ...tomt, maaned: "2026-03", kontoer: [konto(1, { kontotype: "fond" })] });
     expect(utkast.saldoer).toEqual([]);
     expect(utkast.hull).toEqual([{ kontoId: 1, type: "mangler transaksjoner" }]);
   });
