@@ -20,9 +20,37 @@ type SkjemaProps = {
   ugyldige: ReadonlySet<string>;
 };
 
+type FondstransaksjonSkjemaProps = SkjemaProps & { action: (formData: FormData) => Promise<void> };
+
+/** Skjemaet for kjøp eller salg av fondsandeler. Brukes på fondssiden og i guiden. */
+export function FondstransaksjonSkjema({ fondskontoer, verdipapirer, iDag, ugyldige, action }: FondstransaksjonSkjemaProps) {
+  return (
+    <form action={action}>
+      <Row>
+        <Field label="Konto" invalid={ugyldige.has("kontoId")}>
+          <Select name="kontoId" options={fondskontoer.map((k) => ({ value: String(k.id), label: k.navn }))} />
+        </Field>
+        <Field label="Fond" invalid={ugyldige.has("verdipapirId")}>
+          <Select name="verdipapirId" options={verdipapirer.map((v) => ({ value: String(v.id), label: v.navn }))} />
+        </Field>
+        <Field label="Dato" invalid={ugyldige.has("dato")}>
+          <Input name="dato" type="date" defaultValue={iDag} required invalid={ugyldige.has("dato")} />
+        </Field>
+        <Field label="Antall fondsandeler" invalid={ugyldige.has("antall")}>
+          <Input name="antall" placeholder="Negativt ved salg" amount required invalid={ugyldige.has("antall")} />
+        </Field>
+        <Field label="Andelskurs" invalid={ugyldige.has("andelskurs")}>
+          <Input name="andelskurs" placeholder="Kurs" amount required invalid={ugyldige.has("andelskurs")} />
+        </Field>
+        <Button>Før</Button>
+      </Row>
+    </form>
+  );
+}
+
 /** Kjøp eller salg av fondsandeler. Kan føres tilbake i tid. */
-export function NyFondstransaksjon({ fondskontoer, verdipapirer, iDag, ugyldige }: SkjemaProps) {
-  if (fondskontoer.length === 0 || verdipapirer.length === 0) {
+export function NyFondstransaksjon(props: SkjemaProps) {
+  if (props.fondskontoer.length === 0 || props.verdipapirer.length === 0) {
     return (
       <Card title="Ny fondstransaksjon">
         <Muted>Registrer et verdipapir og gjør en konto til fondskonto først.</Muted>
@@ -31,26 +59,7 @@ export function NyFondstransaksjon({ fondskontoer, verdipapirer, iDag, ugyldige 
   }
   return (
     <Card title="Ny fondstransaksjon">
-      <form action={leggTilFondstransaksjonAction}>
-        <Row>
-          <Field label="Konto" invalid={ugyldige.has("kontoId")}>
-            <Select name="kontoId" options={fondskontoer.map((k) => ({ value: String(k.id), label: k.navn }))} />
-          </Field>
-          <Field label="Fond" invalid={ugyldige.has("verdipapirId")}>
-            <Select name="verdipapirId" options={verdipapirer.map((v) => ({ value: String(v.id), label: v.navn }))} />
-          </Field>
-          <Field label="Dato" invalid={ugyldige.has("dato")}>
-            <Input name="dato" type="date" defaultValue={iDag} required invalid={ugyldige.has("dato")} />
-          </Field>
-          <Field label="Antall fondsandeler" invalid={ugyldige.has("antall")}>
-            <Input name="antall" placeholder="Negativt ved salg" amount required invalid={ugyldige.has("antall")} />
-          </Field>
-          <Field label="Andelskurs" invalid={ugyldige.has("andelskurs")}>
-            <Input name="andelskurs" placeholder="Kurs" amount required invalid={ugyldige.has("andelskurs")} />
-          </Field>
-          <Button>Før</Button>
-        </Row>
-      </form>
+      <FondstransaksjonSkjema {...props} action={leggTilFondstransaksjonAction} />
     </Card>
   );
 }

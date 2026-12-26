@@ -42,7 +42,10 @@ async function sikreManedsavslutning(maaned: Maaned): Promise<number> {
   return rad.id;
 }
 
-/** Fører, retter og fjerner saldoer i en månedsavslutning. */
+/**
+ * Fører, retter og fjerner saldoer i en månedsavslutning. En overstyrt saldo
+ * beholder kilden og merkes, så utkastet ikke skriver over den.
+ */
 export async function lagreSaldoer(maaned: Maaned, endringer: readonly Saldoendring[]): Promise<void> {
   const manedsavslutningId = await sikreManedsavslutning(maaned);
   const lagres = endringer.flatMap((e) => (e.type === "lagre" ? [e] : []));
@@ -51,13 +54,21 @@ export async function lagreSaldoer(maaned: Maaned, endringer: readonly Saldoendr
   if (lagres.length > 0) {
     await db()
       .insert(saldo)
-      .values(lagres.map((e) => ({ kontoId: e.kontoId, manedsavslutningId, belop: e.belop, kilde: e.kilde })))
+      .values(
+        lagres.map((e) => ({
+          kontoId: e.kontoId,
+          manedsavslutningId,
+          belop: e.belop,
+          kilde: e.kilde,
+          overstyrt: e.overstyrt ?? false,
+        })),
+      )
       .onConflictDoUpdate({
         target: [saldo.kontoId, saldo.manedsavslutningId],
         set: {
           belop: sql`excluded.belop`,
           kilde: sql`excluded.kilde`,
-          overstyrt: false,
+          overstyrt: sql`excluded.overstyrt`,
           oppdatert: sql`now()`,
         },
       });
