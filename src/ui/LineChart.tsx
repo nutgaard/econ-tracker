@@ -22,6 +22,8 @@ type Props = {
   label: string;
   /** Tekst i tooltipen for en måned uten verdier. */
   gapLabel: string;
+  /** PROTOTYPE: rette trendlinjer fra månedsindeks fra til til. */
+  trender?: { nokkel: string; farge: string; fra: number; til: number; y0: number; y1: number; stipling: string }[];
 };
 
 type Peker = { indeks: number; klientX: number; klientY: number };
@@ -57,7 +59,7 @@ function Hover({ geometri: { xFor, yFor, plott }, serier, indeks }: HoverProps) 
 }
 
 /** Linjegraf over måneder i SVG. Hull i dataene vises som brudd i linjene. */
-export function LineChart({ maaneder, serier, label, gapLabel }: Props) {
+export function LineChart({ maaneder, serier, label, gapLabel, trender = [] }: Props) {
   const [ref, bredde] = useBredde();
   const [peker, setPeker] = useState<Peker | null>(null);
   const geometri = bredde ? linjegraf({ maaneder, serier, bredde }) : null;
@@ -98,6 +100,19 @@ export function LineChart({ maaneder, serier, label, gapLabel }: Props) {
                 <circle key={p.x} cx={p.x} cy={p.y} r={2.5} fill={serier[i].farge} />
               ))}
             </g>
+          ))}
+          {trender.map((t) => (
+            <line
+              key={t.nokkel}
+              x1={geometri.xFor(t.fra)}
+              x2={geometri.xFor(t.til)}
+              y1={geometri.yFor(t.y0)}
+              y2={geometri.yFor(t.y1)}
+              stroke={t.farge}
+              strokeWidth={1.5}
+              strokeDasharray={t.stipling}
+              opacity={0.7}
+            />
           ))}
           {peker && <Hover geometri={geometri} serier={serier} indeks={peker.indeks} />}
           <rect

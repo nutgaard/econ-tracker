@@ -10,7 +10,13 @@ export const LOGIN_PATH = "/login";
 export const CRON_PATH = "/api/cron";
 
 /** Stier som må være åpne: innlogging og cron-rutene. */
-const PUBLIC_PREFIXES = [LOGIN_PATH, "/api/auth", CRON_PATH];
+const PUBLIC_PREFIXES = [
+  LOGIN_PATH,
+  "/api/auth",
+  CRON_PATH,
+  // PROTOTYPE: bare på prototype-grenen og bare i dev.
+  ...(process.env.NODE_ENV === "production" ? [] : ["/prototype"]),
+];
 
 const isUnder = (pathname: string, prefix: string) =>
   pathname === prefix || pathname.startsWith(`${prefix}/`);
