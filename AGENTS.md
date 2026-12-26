@@ -16,22 +16,22 @@ Standardetikettene: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-
 
 Single-context: `GLOSSARY.md` og `docs/adr/` i roten av repoet. See `docs/agents/domain.md`.
 
+### Fallgruver
+
+Før du tester, rører databasen, cron, auth eller deploy: `docs/agents/fallgruver.md`.
+
 ## Visuell profil
 
 UI følger profilen «Terminal»: mørk flate, monospace for tall og overskrifter, tett oppsett, turkis aksentfarge, tynne kantlinjer og ingen skygger. Referansen er `design/visual-profile-terminal.html`; hent farger, typografi, avstander og komponentstil derfra. Grafer bruker de mørke trinnene i den validerte kategoriske paletten som står i filen.
 
 ## Kodestil
 
-- **Rene funksjoner, tilstandsmaskiner og deklarativ kode** foretrekkes framfor imperativ kode. Domenelogikk (utregninger, utkast til månedsavslutning, guidens steg) skrives som rene funksjoner eller tilstandsmaskiner, og IO (database, nettverk, cron) holdes i et tynt lag rundt. Målet er at logikken kan dekkes av enkle enhetstester, ikke at koden skal se ut som Haskell.
-- **Komponentkomposisjon og et app-spesifikt designsystem.** Lag små komponenter som settes sammen, ikke store komponenter med mange props. Stil hører hjemme i designsystemets komponenter og tokens (se «Visuell profil»), ikke som tilfeldige stiler spredt i koden. Samme knapp lages aldri to ganger: finnes det ikke en komponent for det du trenger, lag den.
+- **Rene funksjoner, tilstandsmaskiner og deklarativ kode.** Domenelogikk (utregninger, utkast til månedsavslutning, guidens steg) skrives som rene funksjoner eller tilstandsmaskiner i `src/domain`, og IO (database, nettverk, cron) holdes i et tynt lag rundt, så logikken dekkes av enkle enhetstester.
+- **Komponentkomposisjon og et app-spesifikt designsystem.** Små komponenter som settes sammen, med destrukturerte props: `function Knapp({ variant }: Props)`. Stil hører hjemme i designsystemets komponenter og tokens (se «Visuell profil»). Samme knapp lages aldri to ganger: finnes det ikke en komponent for det du trenger, lag den.
 - **Stil skrives i CSS-moduler** (`Komponent.module.css` ved siden av komponenten), og flere klasser settes sammen med `clsx`: `clsx(styles.button, styles[variant], block && styles.block)`.
-- **React-komponenter** skrives som funksjonsdeklarasjoner med destrukturerte props:
-  ```tsx
-  type Props = { propA: string; propB: number };
+- **`interface` bare for genuine kontrakter** som flere implementasjoner oppfyller (som kildeadapterne), merket med `// eslint-disable-next-line @typescript-eslint/consistent-type-definitions -- adapterkontrakt`.
 
-  function MyComponent({ propA, propB }: Props) { ... }
-  ```
-- **`type` framfor `interface`.** Bruk `type Props`, aldri `interface Props`. Bruk `interface` bare for genuine grensesnitt, f.eks. en kontrakt som flere implementasjoner oppfyller (som kildeadapterne).
+Ved review: se `CODING_STANDARDS.md`.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
