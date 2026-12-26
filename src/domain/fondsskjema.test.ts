@@ -28,7 +28,7 @@ describe("lesFondstransaksjon", () => {
     { navn: "manglende konto", felt: { kontoId: "x" }, ugyldige: ["kontoId"] },
     { navn: "flere feil", felt: { antall: "", dato: "" }, ugyldige: ["dato", "antall"] },
   ])("avviser $navn", ({ felt, ugyldige }) => {
-    expect(lesFondstransaksjon({ ...gyldig, ...felt })).toEqual({ type: "feil", ugyldige });
+    expect(lesFondstransaksjon({ ...gyldig, ...felt })).toEqual({ type: "feil", ugyldige: [...ugyldige] });
   });
 });
 

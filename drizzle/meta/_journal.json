@@ -15,6 +15,13 @@
       "when": 1798285002763,
       "tag": "0001_kontoer_og_saldoer",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798285575282,
+      "tag": "0002_fond",
+      "breakpoints": true
     }
   ]
 }

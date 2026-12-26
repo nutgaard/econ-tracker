@@ -1,0 +1,42 @@
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  font-size: 0.86em;
+  color: var(--text-primary);
+  margin-bottom: 8px;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  flex: none;
+}
+
+.series-1 {
+  background: var(--series-1);
+}
+
+.series-2 {
+  background: var(--series-2);
+}
+
+.series-3 {
+  background: var(--series-3);
+}
+
+.series-4 {
+  background: var(--series-4);
+}
+
+.series-5 {
+  background: var(--series-5);
+}

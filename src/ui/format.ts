@@ -22,3 +22,16 @@ export function formatMaaned(maaned: string): string {
 export function formatBelopForFelt(verdi: number): string {
   return String(verdi).replace(".", ",");
 }
+
+/** Endring i hele kroner med fortegn: «+3 200», «−9 800» og «0». */
+export function formatEndring(verdi: number): string {
+  const rundet = Math.round(verdi) || 0;
+  return rundet > 0 ? `+${formatKroner(rundet)}` : formatKroner(rundet);
+}
+
+const desimaltall = new Intl.NumberFormat("nb-NO", { maximumFractionDigits: 6 });
+
+/** Antall fondsandeler eller en andelskurs, med de desimalene tallet har. */
+export function formatDesimaltall(verdi: number): string {
+  return desimaltall.format(verdi).replace(/[\s ]/g, SMAL_MELLOMROM).replace("-", "−");
+}

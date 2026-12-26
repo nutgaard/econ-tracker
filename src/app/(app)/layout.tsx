@@ -25,6 +25,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
         nav={
           <Nav>
             <NavLink href="/">Oversikt</NavLink>
+            <NavLink href="/fond">Fond</NavLink>
             <NavLink href="/kontoer">Kontoer</NavLink>
           </Nav>
         }

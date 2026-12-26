@@ -6,7 +6,7 @@ type Props = {
   defaultValue?: string;
   placeholder?: string;
   required?: boolean;
-  type?: "text" | "month";
+  type?: "text" | "month" | "date";
   /** Beløpsfelt: tall i monospace, høyrejustert og numerisk tastatur. */
   amount?: boolean;
   invalid?: boolean;
