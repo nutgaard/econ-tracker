@@ -28,6 +28,13 @@
   stroke-linecap: round;
 }
 
+/* Trendlinja er stiplet, tynnere og dempet, så den ikke forveksles med serien. */
+.trend {
+  stroke-width: 1;
+  stroke-dasharray: var(--trend-dash);
+  opacity: var(--trend-opacity);
+}
+
 .crosshair {
   stroke: var(--axis);
   stroke-width: 1;

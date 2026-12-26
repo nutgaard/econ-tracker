@@ -1,4 +1,5 @@
 /** Ren geometri for linjegrafen: skalaer, linjer med hull, rutenett og årsmerker. */
+import type { Trend } from "@/domain/trend";
 import { formatKroner } from "./format";
 
 export type Punkt = { x: number; y: number };
@@ -7,6 +8,8 @@ export type SerieForGraf = {
   nokkel: string;
   /** Én verdi per måned. Null er et hull og løfter pennen. */
   verdier: readonly (number | null)[];
+  /** Trenden for hele perioden. Null eller utelatt gir ingen trendlinje. */
+  trend?: Trend | null;
 };
 
 type Input = { maaneder: readonly string[]; serier: readonly SerieForGraf[]; bredde: number };
@@ -17,6 +20,8 @@ export type Linje = {
   d: string;
   /** Måneder uten nabo på noen side, som må tegnes som prikk for å synes. */
   punkter: Punkt[];
+  /** Trendlinja fra første til siste måned. Kan gå utenfor plottflata, siden skalaen ikke utvides for den. */
+  trend: { fra: Punkt; til: Punkt } | null;
 };
 
 export type Plottflate = { venstre: number; hoyre: number; topp: number; bunn: number };
@@ -83,12 +88,18 @@ export function linjegraf({ maaneder, serier, bredde }: Input) {
     rund(n <= 1 ? (plott.venstre + plott.hoyre) / 2 : plott.venstre + (i / (n - 1)) * (plott.hoyre - plott.venstre));
   const yFor = (v: number) => rund(plott.topp + (1 - (v - min) / (maks - min)) * (plott.bunn - plott.topp));
 
-  const linjer: Linje[] = serier.map(({ nokkel, verdier }) => {
+  const trendFor = ({ konstantledd, stigning }: Trend) => {
+    const punkt = (i: number) => ({ x: xFor(i), y: yFor(konstantledd + stigning * i) });
+    return { fra: punkt(0), til: punkt(n - 1) };
+  };
+
+  const linjer: Linje[] = serier.map(({ nokkel, verdier, trend }) => {
     const stykker = segmenter(verdier.map((v, i) => (v === null ? null : { x: xFor(i), y: yFor(v) })));
     return {
       nokkel,
       d: stykker.filter((s) => s.length > 1).map(tilPath).join(""),
       punkter: stykker.filter((s) => s.length === 1).map((s) => s[0]),
+      trend: trend ? trendFor(trend) : null,
     };
   });
 

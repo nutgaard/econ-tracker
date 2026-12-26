@@ -1,14 +1,18 @@
 import clsx from "clsx";
+import type { GodRetning } from "@/domain/trend";
 import { formatEndring, formatProsent } from "./format";
 import styles from "./Delta.module.css";
 
-type Props = { value: number; percent?: number | null };
+type Props = { value: number; percent?: number | null; godRetning?: GodRetning };
 
-/** En endring i kroner med fortegn: grønn opp, rød ned og dempet ved 0. Prosent i parentes. */
-export function Delta({ value, percent = null }: Props) {
-  const rundet = Math.round(value);
+/**
+ * En endring i kroner med fortegn, farget etter om den er god for formuen: grønn når den går
+ * i god retning, rød når den går motsatt vei, dempet ved 0. Prosent i parentes.
+ */
+export function Delta({ value, percent = null, godRetning = "opp" }: Props) {
+  const vurdering = Math.sign(Math.round(value)) * (godRetning === "opp" ? 1 : -1);
   return (
-    <span className={clsx(styles.delta, rundet > 0 && styles.pos, rundet < 0 && styles.neg)}>
+    <span className={clsx(styles.delta, vurdering > 0 && styles.pos, vurdering < 0 && styles.neg)}>
       {formatEndring(value)}
       {percent !== null && ` (${formatProsent(percent)})`}
     </span>
