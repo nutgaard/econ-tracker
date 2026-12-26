@@ -23,7 +23,7 @@ describe("linjegraf", () => {
 
   test("ingen måneder gir ingen linjer, men et rutenett fra 0", () => {
     const { linjer, rutenett } = linjegraf({ maaneder: [], serier: [{ nokkel: "a", verdier: [] }], bredde: 368 });
-    expect(linjer).toEqual([{ nokkel: "a", d: "", punkter: [] }]);
+    expect(linjer).toEqual([{ nokkel: "a", d: "", punkter: [], trend: null }]);
     expect(rutenett[0]).toEqual({ y: 212, etikett: "0" });
   });
 
@@ -41,6 +41,31 @@ describe("linjegraf", () => {
   test("små beløp får etikett i kroner", () => {
     const { rutenett } = linjegraf({ maaneder, serier: [{ nokkel: "a", verdier: [0, 4_000, 8_000, 9_000] }], bredde: 368 });
     expect(rutenett.map((r) => r.etikett)).toEqual(["0", "2\u202f000", "4\u202f000", "6\u202f000", "8\u202f000", "10\u202f000"]);
+  });
+
+  test("en trendlinje går fra første til siste måned i samme skala som seriene, også over hull", () => {
+    const { linjer } = linjegraf({
+      maaneder,
+      serier: [
+        {
+          nokkel: "a",
+          verdier: [1_000_000, null, 2_000_000, 2_000_000],
+          trend: { stigning: 400_000, konstantledd: 1_000_000 },
+        },
+      ],
+      bredde: 368,
+    });
+    // Skalaen går 0–2 mill: 1 mill i måned 0 og 2,2 mill i måned 3 (over toppen, skalaen utvides ikke).
+    expect(linjer[0].trend).toEqual({ fra: { x: 56, y: 111 }, til: { x: 356, y: -10.2 } });
+  });
+
+  test("en serie uten trend får ingen trendlinje", () => {
+    const { linjer } = linjegraf({
+      maaneder,
+      serier: [{ nokkel: "a", verdier: [1_000_000, null, 2_000_000, 2_000_000], trend: null }],
+      bredde: 368,
+    });
+    expect(linjer[0].trend).toBeNull();
   });
 
   test("årsmerker står ved januar", () => {
