@@ -16,6 +16,15 @@ const kontoer = [
 const bankmaaneder = (belop: Record<string, number>) =>
   Object.entries(belop).map(([maaned, b]) => ({ maaned, saldoer: [saldo(1, b)] }));
 
+/** Månedsavslutninger med bare bankinnskudd fra januar 2025, én per verdi. Null er en måned uten avslutning. */
+const bankrekke = (belop: readonly (number | null)[]) =>
+  belop.flatMap((b, i) =>
+    b === null ? [] : [{ maaned: `${2025 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, "0")}`, saldoer: [saldo(1, b)] }],
+  );
+
+const nettoformueTrend = (avslutninger: ReturnType<typeof bankmaaneder>, tilOgMed?: string) =>
+  formueserier(formuetabell({ kontoer, avslutninger, tilOgMed })).serier[0].trend;
+
 const trendFor = (avslutninger: ReturnType<typeof bankmaaneder>, nokkel = "nettoformue") =>
   formueserier(formuetabell({ kontoer, avslutninger })).serier.find((s) => s.nokkel === nokkel)?.trend.helePerioden;
 
@@ -103,6 +112,39 @@ describe("formueserier", () => {
       expect(skattemessig?.verdier).toEqual([null, null, 32_000, 33_000, 34_000]);
       expect(skattemessig?.trend.helePerioden?.stigning).toBeCloseTo(1_000);
       expect(skattemessig?.trend.helePerioden?.konstantledd).toBeCloseTo(30_000);
+    });
+  });
+
+  describe("trend for siste 12 måneder", () => {
+    test("regnes bare fra de 12 siste månedene på tidsaksen", () => {
+      // 15 måneder: tre høye måneder først, så en rett linje med stigning 1 000 de siste 12.
+      const trend = nettoformueTrend(bankrekke([40_000, 40_000, 40_000, ...Array.from({ length: 12 }, (_, i) => 13_000 + i * 1_000)]));
+      expect(trend.siste12?.stigning).toBeCloseTo(1_000);
+      expect(trend.siste12?.konstantledd).toBeCloseTo(10_000);
+      expect(trend.helePerioden?.stigning).not.toBeCloseTo(1_000);
+    });
+
+    test("når den nyeste måneden er et hull, er vinduet fortsatt de 12 siste månedene på tidsaksen", () => {
+      // Mars 2026 mangler. Tas de 12 siste punktene i stedet, kommer en høy måned med og trekker stigningen ned.
+      const trend = nettoformueTrend(
+        bankrekke([40_000, 40_000, 40_000, ...Array.from({ length: 11 }, (_, i) => 13_000 + i * 1_000)]),
+        "2026-03",
+      );
+      expect(trend.siste12?.stigning).toBeCloseTo(1_000);
+      expect(trend.siste12?.konstantledd).toBeCloseTo(10_000);
+    });
+
+    test("færre enn 3 punkter i vinduet gir ingen trend", () => {
+      // Bare to av de 12 siste månedene har månedsavslutning.
+      const trend = nettoformueTrend(bankrekke([10_000, 11_000, 12_000, null, null, null, null, null, null, null, null, null, null, 15_000, 16_000]));
+      expect(trend.siste12).toBeNull();
+      expect(trend.helePerioden).not.toBeNull();
+    });
+
+    test("med 12 måneder eller mindre historikk er trendene like", () => {
+      const trend = nettoformueTrend(bankrekke([10_000, 12_000, 11_000, 15_000, 14_000, 18_000, 17_000, 16_000, 20_000, 19_000, 23_000, 22_000]));
+      expect(trend.siste12).not.toBeNull();
+      expect(trend.siste12).toEqual(trend.helePerioden);
     });
   });
 
