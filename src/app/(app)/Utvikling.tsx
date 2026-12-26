@@ -1,4 +1,4 @@
-import type { Formueserier } from "@/domain/formueserier";
+import { SISTE_MAANEDER, type Formueserier } from "@/domain/formueserier";
 import { Card } from "@/ui/Card";
 import { LineChart } from "@/ui/LineChart";
 import { Muted } from "@/ui/Muted";
@@ -30,7 +30,7 @@ export function Utvikling({ data: { maaneder, serier } }: Props) {
             label="Linjegraf over formuesutvikling"
             gapLabel="Ingen månedsavslutning"
           />
-          <Trendtabell serier={farget} />
+          <Trendtabell serier={farget} visSiste12={maaneder.length > SISTE_MAANEDER} />
           <Muted small>Hull i linjene er måneder uten månedsavslutning.</Muted>
         </>
       )}
