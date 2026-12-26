@@ -36,9 +36,15 @@ export type Serie = {
   godRetning: GodRetning;
   /** Én verdi per måned. Null er et hull: måneden har ingen månedsavslutning eller mangler grunnlag. */
   verdier: (number | null)[];
-  /** Fraværende (null) når perioden har færre enn 3 punkter. */
-  trend: { helePerioden: Trend | null };
+  /**
+   * Siste 12 er de 12 siste månedene på tidsaksen, også når noen av dem er hull.
+   * Fraværende (null) når vinduet har færre enn 3 punkter.
+   */
+  trend: { helePerioden: Trend | null; siste12: Trend | null };
 };
+
+/** Vinduet for den korte trenden. Med så få måneder eller færre er den lik trenden for hele perioden. */
+export const SISTE_MAANEDER = 12;
 
 export type Formueserier = { maaneder: Maaned[]; serier: Serie[] };
 
@@ -51,7 +57,16 @@ export function formueserier(
     maaneder: rader.map((r) => r.maaned),
     serier: definisjoner.map(({ nokkel, navn, godRetning, verdi }) => {
       const verdier = rader.map((r) => (r.resultat ? verdi(r.resultat) : null));
-      return { nokkel, navn, godRetning, verdier, trend: { helePerioden: trend(verdier) } };
+      return {
+        nokkel,
+        navn,
+        godRetning,
+        verdier,
+        trend: {
+          helePerioden: trend(verdier),
+          siste12: trend(verdier, Math.max(0, verdier.length - SISTE_MAANEDER)),
+        },
+      };
     }),
   };
 }
