@@ -1,0 +1,22 @@
+{
+  "kontoer": {
+    "Brukskonto": { "kategori": "bankinnskudd" },
+    "Sparekonto": { "kategori": "bankinnskudd" },
+    "Aksjesparekonto": { "kategori": "finansielle_investeringer", "eiendelstype": "aksjesparekonto" },
+    "Fond": { "kategori": "finansielle_investeringer", "eiendelstype": "aksjefond" },
+    "BSU": { "kategori": "finansielle_investeringer" },
+    "Krypto": { "kategori": "finansielle_investeringer", "eiendelstype": "krypto", "kryptokilde": "coinbase" },
+    "Leilighet": { "kategori": "bolig" },
+    "Elektronikk": { "kategori": "losore", "eiendelstype": "losore" },
+    "Diverse": null,
+    "Diverse (2)": null,
+    "Boliglån": { "kategori": "gjeld", "pantIBolig": true },
+    "Fellesgjeld": { "kategori": "gjeld", "pantIBolig": true },
+    "Studielån": { "navn": "Lån fra Lånekassen", "kategori": "gjeld" }
+  },
+  "rabatter": { "Bolig - Primær": null, "Aksjefond": "aksjefond", "Aksjesparekonto": "aksjesparekonto" },
+  "ekstraRabatter": { "losore": 1 },
+  "fondskonto": "Aksjesparekonto",
+  "kryptorabatt": "aksjesparekonto",
+  "rettelser": [{ "dato": "2030-02-03", "fond": "Alfa Indeks N", "nyttFond": "Alfa Indeks A" }]
+}

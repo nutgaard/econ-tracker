@@ -1,0 +1,1 @@
+ALTER TABLE "fondstransaksjon" ADD CONSTRAINT "fondstransaksjon_naturlig_nokkel" UNIQUE("konto_id","verdipapir_id","dato","antall","andelskurs");

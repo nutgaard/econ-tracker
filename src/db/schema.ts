@@ -119,6 +119,8 @@ export const fondstransaksjon = pgTable(
     opprettet: opprettet(),
   },
   (t) => [
+    /** Naturlig nøkkel, så importen fra regnearket kan kjøres på nytt uten duplikater. */
+    unique("fondstransaksjon_naturlig_nokkel").on(t.kontoId, t.verdipapirId, t.dato, t.antall, t.andelskurs),
     check("fondstransaksjon_antall_ikke_null", sql`${t.antall} <> 0`),
     check("fondstransaksjon_andelskurs_positiv", sql`${t.andelskurs} > 0`),
     index("fondstransaksjon_konto_idx").on(t.kontoId),

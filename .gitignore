@@ -44,3 +44,9 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 !.env.example
+
+# import fra regnearket: eksporten og oppsettet er personlige data
+*.xlsx
+*.xls
+*.ods
+/scripts/import/oppsett.json
