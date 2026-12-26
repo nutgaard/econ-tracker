@@ -165,3 +165,114 @@ describe("beregnMaaned: kontoer som mangler", () => {
     expect(resultat.nettoformue).toBe(60_000);
   });
 });
+
+describe("beregnMaaned: belåningsgrad", () => {
+  const kontoer = [
+    konto(1, "bolig"),
+    { ...konto(2, "gjeld"), pantIBolig: true },
+    { ...konto(3, "gjeld"), pantIBolig: true },
+    konto(4, "gjeld"),
+    konto(5, "bankinnskudd"),
+  ];
+
+  test.each([
+    {
+      navn: "boliglån og fellesgjeld delt på boligens markedsverdi",
+      saldoer: [saldo(1, 4_000_000), saldo(2, 2_000_000), saldo(3, 1_000_000)],
+      forventet: 0.75,
+    },
+    {
+      navn: "gjeld uten pant i boligen teller ikke",
+      saldoer: [saldo(1, 4_000_000), saldo(2, 2_000_000), saldo(4, 500_000), saldo(5, 100_000)],
+      forventet: 0.5,
+    },
+    { navn: "ingen gjeld med pant gir 0", saldoer: [saldo(1, 4_000_000), saldo(4, 500_000)], forventet: 0 },
+    { navn: "uten boligsaldo finnes ingen belåningsgrad", saldoer: [saldo(2, 2_000_000)], forventet: null },
+  ])("$navn", ({ saldoer, forventet }) => {
+    expect(beregnMaaned({ maaned: "2025-03", kontoer, saldoer }).belaaningsgrad).toBe(forventet);
+  });
+});
+
+describe("beregnMaaned: skattemessig formue", () => {
+  const kontoer = [
+    { ...konto(1, "finansielle_investeringer"), eiendelstype: "aksjefond" },
+    { ...konto(2, "finansielle_investeringer"), eiendelstype: "krypto" },
+    konto(3, "bankinnskudd"),
+    konto(4, "bolig"),
+    konto(5, "gjeld"),
+  ];
+  const saldoer = [saldo(1, 100_000), saldo(2, 10_000), saldo(3, 50_000), saldo(4, 4_000_000), saldo(5, 2_000_000)];
+  const verdsettelsesrabatter = [
+    { aar: 2023, eiendelstype: "aksjefond", sats: 0.2 },
+    { aar: 2024, eiendelstype: "aksjefond", sats: 0.25 },
+    { aar: 2025, eiendelstype: "aksjefond", sats: 0.2 },
+  ];
+  const formuesverdier = [
+    { kontoId: 4, aar: 2023, verdi: 900_000 },
+    { kontoId: 4, aar: 2024, verdi: 1_000_000 },
+  ];
+
+  test.each([
+    {
+      navn: "rabatten for året trekkes fra, og bolig regnes med formuesverdien",
+      maaned: "2023-06",
+      // 80 000 + 10 000 + 50 000 + 900 000 − 2 000 000
+      forventet: -960_000,
+    },
+    {
+      navn: "en annen sats et annet år",
+      maaned: "2024-06",
+      // 75 000 + 10 000 + 50 000 + 1 000 000 − 2 000 000
+      forventet: -865_000,
+    },
+    {
+      navn: "uten formuesverdi for året brukes siste kjente formuesverdi",
+      maaned: "2025-01",
+      // 80 000 + 10 000 + 50 000 + 1 000 000 − 2 000 000
+      forventet: -860_000,
+    },
+    {
+      navn: "uten sats for året brukes siste kjente sats",
+      maaned: "2026-01",
+      forventet: -860_000,
+    },
+  ])("$navn", ({ maaned, forventet }) => {
+    const resultat = beregnMaaned({ maaned, kontoer, saldoer, skattegrunnlag: { verdsettelsesrabatter, formuesverdier } });
+    expect(resultat.skattemessigFormue).toBe(forventet);
+  });
+
+  test("krypto og typer uten sats regnes med full verdi", () => {
+    const resultat = beregnMaaned({
+      maaned: "2024-06",
+      kontoer: kontoer.slice(0, 3),
+      saldoer: saldoer.slice(0, 3),
+      skattegrunnlag: { verdsettelsesrabatter: [...verdsettelsesrabatter, { aar: 2024, eiendelstype: "krypto", sats: 0 }], formuesverdier },
+    });
+    expect(resultat.skattemessigFormue).toBe(135_000);
+  });
+
+  test("sats fra et senere år brukes ikke", () => {
+    const resultat = beregnMaaned({
+      maaned: "2022-06",
+      kontoer: kontoer.slice(0, 1),
+      saldoer: saldoer.slice(0, 1),
+      skattegrunnlag: { verdsettelsesrabatter, formuesverdier },
+    });
+    expect(resultat.skattemessigFormue).toBe(100_000);
+  });
+
+  test("uten skattegrunnlag regnes alt med full verdi", () => {
+    const resultat = beregnMaaned({ maaned: "2024-06", kontoer: kontoer.slice(0, 3), saldoer: saldoer.slice(0, 3) });
+    expect(resultat.skattemessigFormue).toBe(160_000);
+  });
+
+  test("bolig med saldo, men uten formuesverdi, gir ingen skattemessig formue", () => {
+    const resultat = beregnMaaned({
+      maaned: "2022-06",
+      kontoer,
+      saldoer,
+      skattegrunnlag: { verdsettelsesrabatter, formuesverdier },
+    });
+    expect(resultat.skattemessigFormue).toBeNull();
+  });
+});

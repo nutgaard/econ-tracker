@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { fondskonto, fondssaldo, type Fondstransaksjon, type Kurs } from "./fond";
+import { fondskonto, fondssaldo, medFondssaldoer, type Fondstransaksjon, type Kurs } from "./fond";
 
 const KONTO = 1;
 const GLOBAL = 10;
@@ -151,42 +151,55 @@ describe("fondskonto: totalt per konto", () => {
 describe("fondssaldo: saldo i månedsavslutningen", () => {
   const transaksjoner = [tx("2025-01-10", 10, 100), tx("2025-02-03", 10, 110)];
   const kurser = [kurs("2025-01-31", 105), kurs("2025-02-28", 120)];
-  const lagret = (kilde: Kurs["kilde"]) => ({ kontoId: KONTO, belop: 1_234, kilde });
 
-  test("regnes ut som beholdning × andelskurs ved utgangen av måneden, med kilden «utregnet»", () => {
-    expect(fondssaldo({ maaned: "2025-01", kontoId: KONTO, lagret: null, transaksjoner, kurser })).toEqual({
-      type: "utregnet",
-      belop: 1_050,
-    });
-    expect(fondssaldo({ maaned: "2025-02", kontoId: KONTO, lagret: null, transaksjoner, kurser })).toEqual({
-      type: "utregnet",
-      belop: 2_400,
-    });
-  });
-
-  test("en tidligere utregnet saldo regnes ut på nytt", () => {
-    expect(fondssaldo({ maaned: "2025-02", kontoId: KONTO, lagret: lagret("utregnet"), transaksjoner, kurser })).toEqual({
-      type: "utregnet",
-      belop: 2_400,
-    });
-  });
-
-  test("en ført saldo (f.eks. importert historikk) blir stående", () => {
-    expect(fondssaldo({ maaned: "2025-02", kontoId: KONTO, lagret: lagret("manuell"), transaksjoner, kurser })).toEqual({
-      type: "ført",
-    });
+  test("regnes ut som beholdning × andelskurs ved utgangen av måneden", () => {
+    expect(fondssaldo({ maaned: "2025-01", kontoId: KONTO, transaksjoner, kurser })).toEqual({ type: "utregnet", belop: 1_050 });
+    expect(fondssaldo({ maaned: "2025-02", kontoId: KONTO, transaksjoner, kurser })).toEqual({ type: "utregnet", belop: 2_400 });
   });
 
   test("mangler andelskurs, er saldoen et hull", () => {
-    expect(fondssaldo({ maaned: "2025-01", kontoId: KONTO, lagret: null, transaksjoner, kurser: [] })).toEqual({
+    expect(fondssaldo({ maaned: "2025-01", kontoId: KONTO, transaksjoner, kurser: [] })).toEqual({
       type: "mangler kurs",
       verdipapirer: [GLOBAL],
     });
   });
 
   test("uten transaksjoner før månedsslutt regnes ingen saldo ut", () => {
-    expect(fondssaldo({ maaned: "2024-12", kontoId: KONTO, lagret: null, transaksjoner, kurser })).toEqual({
-      type: "uten transaksjoner",
-    });
+    expect(fondssaldo({ maaned: "2024-12", kontoId: KONTO, transaksjoner, kurser })).toEqual({ type: "uten transaksjoner" });
+  });
+});
+
+describe("medFondssaldoer", () => {
+  const transaksjoner = [tx("2025-01-10", 10, 100), tx("2025-01-10", 5, 100, GLOBAL, 2)];
+  const kurser = [kurs("2025-01-31", 120)];
+  const manuell = (kontoId: number, belop: number) => ({ kontoId, belop, kilde: "manuell" as const });
+
+  test("legger utregnet saldo med kilden «utregnet» til hver fondskonto i månedsavslutningen", () => {
+    const avslutninger = [{ maaned: "2025-01", saldoer: [manuell(3, 500)] }];
+    expect(medFondssaldoer(avslutninger, [KONTO, 2], transaksjoner, kurser)).toEqual([
+      {
+        maaned: "2025-01",
+        saldoer: [manuell(3, 500), { kontoId: KONTO, belop: 1_200, kilde: "utregnet" }, { kontoId: 2, belop: 600, kilde: "utregnet" }],
+      },
+    ]);
+  });
+
+  test("en ført saldo (f.eks. importert historikk) går foran den utregnede", () => {
+    const avslutninger = [{ maaned: "2025-01", saldoer: [manuell(KONTO, 999)] }];
+    expect(medFondssaldoer(avslutninger, [KONTO], transaksjoner, kurser)[0].saldoer).toEqual([manuell(KONTO, 999)]);
+  });
+
+  test("uten andelskurs eller transaksjoner legges ingen saldo til", () => {
+    const avslutninger = [
+      { maaned: "2025-01", saldoer: [] },
+      { maaned: "2024-12", saldoer: [] },
+    ];
+    expect(medFondssaldoer(avslutninger, [KONTO], transaksjoner, [])).toEqual(avslutninger);
+    expect(medFondssaldoer(avslutninger, [KONTO], transaksjoner, kurser)[1].saldoer).toEqual([]);
+  });
+
+  test("kontoer som ikke er fondskontoer får ingen utregnet saldo", () => {
+    const avslutninger = [{ maaned: "2025-01", saldoer: [] }];
+    expect(medFondssaldoer(avslutninger, [], transaksjoner, kurser)[0].saldoer).toEqual([]);
   });
 });

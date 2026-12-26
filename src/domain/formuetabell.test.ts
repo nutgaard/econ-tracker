@@ -66,3 +66,23 @@ describe("formuetabell", () => {
     expect(rader.map((r) => r.resultat?.mangler)).toEqual([[], [3]]);
   });
 });
+
+describe("formuetabell: skattemessig formue", () => {
+  test("bruker satsen for året i hver måned", () => {
+    const rader = formuetabell({
+      kontoer: [{ id: 1, kategori: "finansielle_investeringer", avsluttet: null, eiendelstype: "aksjefond" }],
+      avslutninger: [
+        { maaned: "2024-12", saldoer: [{ kontoId: 1, belop: 100_000, kilde: "manuell" }] },
+        { maaned: "2025-01", saldoer: [{ kontoId: 1, belop: 100_000, kilde: "manuell" }] },
+      ],
+      skattegrunnlag: {
+        verdsettelsesrabatter: [
+          { aar: 2024, eiendelstype: "aksjefond", sats: 0.25 },
+          { aar: 2025, eiendelstype: "aksjefond", sats: 0.2 },
+        ],
+        formuesverdier: [],
+      },
+    });
+    expect(rader.map((r) => r.resultat?.skattemessigFormue)).toEqual([75_000, 80_000]);
+  });
+});

@@ -47,8 +47,8 @@ export function Fondskontokort({ navn, status, fondsnavn }: Props) {
       ) : (
         <>
           <Legend>
-            <LegendItem serie="series-1">Nettoinnskudd</LegendItem>
-            <LegendItem serie="series-3">Avkastning</LegendItem>
+            <LegendItem color="var(--series-1)">Nettoinnskudd</LegendItem>
+            <LegendItem color="var(--series-3)">Avkastning</LegendItem>
           </Legend>
           {status.fond.map((f, i) => (
             <Fund key={f.verdipapirId} name={navnFor(f.verdipapirId)} value={<Naaverdi verdi={f.naaverdi} />}>
