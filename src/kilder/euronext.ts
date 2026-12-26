@@ -1,4 +1,4 @@
-import { hentTekst, type Henter, type Kurskilde, type Kurspunkt } from "./kurskilde";
+import { hentTekst, type Henter, type Kursadapter, type Kurspunkt } from "./kursadapter";
 
 /** Euronext-ticker på formen «ISIN.SYMBOL-MARKED», f.eks. «NO0000000001.TESTFND-WOMF». */
 const TICKER = /^[A-Z]{2}[A-Z0-9]{10}\.[A-Z0-9]+-[A-Z]{4}$/;
@@ -33,7 +33,7 @@ export function lesEuronextCsv(csv: string): Kurspunkt[] {
 }
 
 /** Andelskurser fra Oslo Børs via Euronexts CSV-nedlasting. Krever ingen nøkkel. */
-export function euronextKurskilde(ticker: string, henter: Henter): Kurskilde {
+export function euronextKursadapter(ticker: string, henter: Henter): Kursadapter {
   return {
     navn: `Euronext ${ticker}`,
     lenke: `https://live.euronext.com/en/product/funds/${ticker}`,

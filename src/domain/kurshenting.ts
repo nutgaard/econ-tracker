@@ -1,11 +1,11 @@
-import type { Kurskilde, Kurspunkt, Periode } from "@/kilder/kurskilde";
+import type { Kursadapter, Kurspunkt, Periode } from "@/kilder/kursadapter";
 import type { Kurs } from "./fond";
 import { INDEKSER, type Indeks, type Indekskurs } from "./indekskurs";
 
 /** Hva en hentet kurs gjelder: et verdipapir eller en indeks. */
 export type Kursmaal = { verdipapirId: number } | { indeks: Indeks };
 
-export type Hentejobb = { maal: Kursmaal; kilde: Kurskilde };
+export type Hentejobb = { maal: Kursmaal; kilde: Kursadapter };
 
 /** Hva en henting gjelder: en kurs eller beholdningen på en konto. */
 export type Hentemaal = Kursmaal | { kontoId: number };
@@ -72,15 +72,15 @@ export function hentingsperiode(iDag: string, dager = HENTEVINDU_DAGER): Periode
 type PlanInput = {
   verdipapirer: readonly { id: number; identifikator: string }[];
   /** Adapteren for andelskursen til et verdipapir, ut fra identifikatoren. */
-  andelskurs: (identifikator: string) => Kurskilde;
-  indekser: Record<Indeks, Kurskilde>;
+  andelskurs: (identifikator: string) => Kursadapter;
+  indekser: Record<Indeks, Kursadapter>;
 };
 
 /** Én jobb per verdipapir og én per indeks. */
 export function planleggKurshenting({ verdipapirer, andelskurs, indekser }: PlanInput): Hentejobb[] {
   return [
     ...verdipapirer.map((v) => ({ maal: { verdipapirId: v.id }, kilde: andelskurs(v.identifikator) })),
-    ...(Object.entries(indekser) as [Indeks, Kurskilde][]).map(([indeks, kilde]) => ({ maal: { indeks }, kilde })),
+    ...(Object.entries(indekser) as [Indeks, Kursadapter][]).map(([indeks, kilde]) => ({ maal: { indeks }, kilde })),
   ];
 }
 

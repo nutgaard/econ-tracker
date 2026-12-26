@@ -1,15 +1,15 @@
-import type { Beholdningskilde } from "@/kilder/beholdningskilde";
+import type { Beholdningsadapter } from "@/kilder/beholdningsadapter";
 import type { Kryptobeholdning, Kryptokilde } from "./krypto";
 import { feilmelding, type Hentefeil } from "./kurshenting";
 
-export type Beholdningsjobb = { maal: { kontoId: number }; kilde: Beholdningskilde };
+export type Beholdningsjobb = { maal: { kontoId: number }; kilde: Beholdningsadapter };
 
 export type Beholdningshentingsresultat = { beholdninger: Kryptobeholdning[]; feil: Hentefeil[] };
 
 type PlanInput = {
   kryptokontoer: readonly { id: number; kryptokilde: Kryptokilde }[];
   /** Adapteren for hver kryptokilde som hentes automatisk. */
-  kilder: Record<Exclude<Kryptokilde, "manuell">, Beholdningskilde>;
+  kilder: Record<Exclude<Kryptokilde, "manuell">, Beholdningsadapter>;
 };
 
 /** Én jobb per kryptokonto med en automatisk kilde. Manuelle kontoer hentes ikke. */

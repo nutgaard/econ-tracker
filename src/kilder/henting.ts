@@ -2,7 +2,7 @@
 // til de rene funksjonene i domenet, som samler kurser, beholdninger og feil.
 import { samleBeholdningsresultater, type Beholdningshentingsresultat, type Beholdningsjobb } from "@/domain/beholdningshenting";
 import { samleKursresultater, type Hentejobb, type Kurshentingsresultat } from "@/domain/kurshenting";
-import type { Periode } from "./kurskilde";
+import type { Periode } from "./kursadapter";
 
 /** Kjører alle kursjobbene samtidig. En datakilde som feiler, stopper ikke de andre. */
 export async function kjorKurshenting(jobber: readonly Hentejobb[], periode: Periode): Promise<Kurshentingsresultat> {

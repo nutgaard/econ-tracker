@@ -1,4 +1,4 @@
-import type { Hullkilde } from "@/domain/utkast";
+import type { Datakilde } from "@/domain/utkast";
 import { ButtonLink } from "@/ui/ButtonLink";
 import { Field } from "@/ui/Field";
 import { formatBelopForFelt } from "@/ui/format";
@@ -13,7 +13,7 @@ type Props = {
   /** Verdien «Gjenbruk» fyller inn, og hvordan den vises på knappen. */
   gjenbruk: { verdi: number; tekst: string } | null;
   /** Kilden som feilet. Gir advarsel og lenke til kilden. */
-  kilde?: Hullkilde | null;
+  kilde?: Datakilde | null;
   ugyldig: boolean;
 };
 

@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import type { Beholdningskilde } from "@/kilder/beholdningskilde";
+import type { Beholdningsadapter } from "@/kilder/beholdningsadapter";
 import { planleggBeholdningshenting, samleBeholdningsresultater } from "./beholdningshenting";
 
-const kilde = (hent: () => Promise<number>): Beholdningskilde => ({
+const kilde = (hent: () => Promise<number>): Beholdningsadapter => ({
   navn: "Testbørs",
   lenke: "https://bors.example.com",
   hent,

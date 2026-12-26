@@ -1,5 +1,5 @@
 import { erMaaned } from "@/domain/maaned";
-import { hentTekst, type Henter, type Kurskilde, type Kurspunkt } from "./kurskilde";
+import { hentTekst, type Henter, type Kursadapter, type Kurspunkt } from "./kursadapter";
 
 export type EiendomNorgeOppsett = { url?: string; token?: string };
 
@@ -26,7 +26,7 @@ export function lesIndeksverdier(json: string): Kurspunkt[] {
  * `EIENDOM_NORGE_TOKEN`). Uten det feiler den, og indeksen blir et hull som fylles
  * manuelt.
  */
-export function eiendomNorgeIndeks({ url, token }: EiendomNorgeOppsett, henter: Henter): Kurskilde {
+export function eiendomNorgeIndeks({ url, token }: EiendomNorgeOppsett, henter: Henter): Kursadapter {
   return {
     navn: "Eiendom Norge boligprisindeks",
     lenke: "https://eiendomnorge.no/boligprisstatistikk/",

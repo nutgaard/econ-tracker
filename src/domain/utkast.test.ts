@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import type { Kurskilde, Kurspunkt } from "@/kilder/kurskilde";
-import type { Beholdningskilde } from "@/kilder/beholdningskilde";
+import type { Kursadapter, Kurspunkt } from "@/kilder/kursadapter";
+import type { Beholdningsadapter } from "@/kilder/beholdningsadapter";
 import type { Fondstransaksjon } from "./fond";
 import { kjorBeholdningshenting, kjorKurshenting } from "@/kilder/henting";
 import { kildestatuser, type Hentejobb } from "./kurshenting";
@@ -8,13 +8,13 @@ import { kontoFor } from "./testdata";
 import type { KontoForUtregning } from "./utregning";
 import { beskrivHull, gjenstaaendeHull, lagUtkast, utkastendringer, type Utkast, type UtkastInput } from "./utkast";
 
-const kilde = (navn: string, kurser: Kurspunkt[]): Kurskilde => ({
+const kilde = (navn: string, kurser: Kurspunkt[]): Kursadapter => ({
   navn,
   lenke: `https://${navn}.example.com`,
   hent: async () => kurser,
 });
 
-const feilende = (navn: string): Kurskilde => ({
+const feilende = (navn: string): Kursadapter => ({
   navn,
   lenke: `https://${navn}.example.com`,
   hent: async () => {
@@ -149,12 +149,12 @@ describe("lagUtkast", () => {
   });
 
   describe("kryptokonto", () => {
-    const beholdning = (antall: number): Beholdningskilde => ({
+    const beholdning = (antall: number): Beholdningsadapter => ({
       navn: "lommebok",
       lenke: "https://lommebok.example.com",
       hent: async () => antall,
     });
-    const nede: Beholdningskilde = {
+    const nede: Beholdningsadapter = {
       navn: "lommebok",
       lenke: "https://lommebok.example.com",
       hent: async () => {
@@ -163,7 +163,7 @@ describe("lagUtkast", () => {
     };
 
     /** Beholdningen hentes av cron på siste virkedag, og BTC/NOK hentes for hele perioden. */
-    async function hentKrypto(lommebok: Beholdningskilde, btc: Kurskilde) {
+    async function hentKrypto(lommebok: Beholdningsadapter, btc: Kursadapter) {
       const beholdningsjobber = [{ maal: { kontoId: 2 }, kilde: lommebok }];
       const beholdninger = await kjorBeholdningshenting(beholdningsjobber, "2026-01-30");
       const kurser = await hent([{ maal: { indeks: "btc-nok" }, kilde: btc }]);

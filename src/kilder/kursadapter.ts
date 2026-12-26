@@ -11,7 +11,7 @@ export type Henter = (url: string, init?: RequestInit) => Promise<Response>;
  * Felles kontrakt for alle kildeadaptere som henter kurser. En adapter kaster
  * når kilden ikke kan brukes. Det blir da et hull som kan fylles manuelt.
  */
-export interface Kurskilde {
+export interface Kursadapter {
   /** Kort navn til logg og feilmeldinger. */
   readonly navn: string;
   /** Lenke til kilden, så et hull kan vise hvor kursen finnes. */

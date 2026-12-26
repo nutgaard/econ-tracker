@@ -1,4 +1,4 @@
-import { hentTekst, type Henter, type Kurskilde } from "./kurskilde";
+import { hentTekst, type Henter, type Kursadapter } from "./kursadapter";
 
 const SPOT_URL = "https://api.coinbase.com/v2/prices/BTC-NOK/spot";
 
@@ -16,7 +16,7 @@ export function lesCoinbaseSpot(json: string): number {
  * så den dateres med periodens siste dag (dagens dato). Dager cron hopper over,
  * blir ikke fylt inn i ettertid: oppslag bruker siste kurs på eller før datoen.
  */
-export function coinbaseSpotkurs(henter: Henter): Kurskilde {
+export function coinbaseSpotkurs(henter: Henter): Kursadapter {
   return {
     navn: "Coinbase BTC/NOK",
     lenke: "https://www.coinbase.com/price/bitcoin",

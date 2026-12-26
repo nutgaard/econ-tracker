@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { euronextKurskilde, lesEuronextCsv } from "./euronext";
+import { euronextKursadapter, lesEuronextCsv } from "./euronext";
 
 const BOM = "﻿";
 
@@ -43,10 +43,10 @@ describe("lesEuronextCsv", () => {
   });
 });
 
-describe("euronextKurskilde", () => {
+describe("euronextKursadapter", () => {
   test("henter CSV for perioden med tickeren og leser kursene", async () => {
     const kall: string[] = [];
-    const kilde = euronextKurskilde("NO0000000001.TESTFND-WOMF", async (url) => {
+    const kilde = euronextKursadapter("NO0000000001.TESTFND-WOMF", async (url) => {
       kall.push(String(url));
       return new Response(fondCsv, { status: 200 });
     });
@@ -58,12 +58,12 @@ describe("euronextKurskilde", () => {
   });
 
   test("avviser en identifikator som ikke er en Euronext-ticker", async () => {
-    const kilde = euronextKurskilde("NO0000000001", async () => new Response(fondCsv));
+    const kilde = euronextKursadapter("NO0000000001", async () => new Response(fondCsv));
     await expect(kilde.hent({ fra: "2026-12-12", til: "2026-12-26" })).rejects.toThrow(/ticker/);
   });
 
   test("kaster når Euronext svarer med feilkode", async () => {
-    const kilde = euronextKurskilde("NO0000000001.TESTFND-WOMF", async () => new Response("", { status: 503 }));
+    const kilde = euronextKursadapter("NO0000000001.TESTFND-WOMF", async () => new Response("", { status: 503 }));
     await expect(kilde.hent({ fra: "2026-12-12", til: "2026-12-26" })).rejects.toThrow(/503/);
   });
 });

@@ -3,7 +3,7 @@
  * en konto. Beholdningen gjelder når den hentes. En adapter kaster når kilden
  * ikke kan brukes, og det blir da et hull som kan fylles manuelt.
  */
-export interface Beholdningskilde {
+export interface Beholdningsadapter {
   /** Kort navn til logg og feilmeldinger. */
   readonly navn: string;
   /** Lenke til kilden, så et hull kan vise hvor beholdningen finnes. */

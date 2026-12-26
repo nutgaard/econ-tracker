@@ -1,15 +1,15 @@
 import { describe, expect, test } from "bun:test";
-import type { Beholdningskilde } from "./beholdningskilde";
+import type { Beholdningsadapter } from "./beholdningsadapter";
 import { kjorBeholdningshenting, kjorKurshenting } from "./henting";
-import type { Kurskilde, Kurspunkt } from "./kurskilde";
+import type { Kursadapter, Kurspunkt } from "./kursadapter";
 
-const fast = (navn: string, kurser: Kurspunkt[]): Kurskilde => ({
+const fast = (navn: string, kurser: Kurspunkt[]): Kursadapter => ({
   navn,
   lenke: `https://${navn}.example.com`,
   hent: async () => kurser,
 });
 
-const feilende = (navn: string, melding: string): Kurskilde => ({
+const feilende = (navn: string, melding: string): Kursadapter => ({
   navn,
   lenke: `https://${navn}.example.com`,
   hent: async () => {
@@ -17,7 +17,7 @@ const feilende = (navn: string, melding: string): Kurskilde => ({
   },
 });
 
-const kilde = (hent: () => Promise<number>): Beholdningskilde => ({
+const kilde = (hent: () => Promise<number>): Beholdningsadapter => ({
   navn: "Testbørs",
   lenke: "https://bors.example.com",
   hent,
@@ -60,7 +60,7 @@ describe("kjorKurshenting", () => {
 
   test("sender perioden til kildene", async () => {
     const perioder: unknown[] = [];
-    const kilde: Kurskilde = { navn: "x", lenke: "", hent: async (p) => (perioder.push(p), []) };
+    const kilde: Kursadapter = { navn: "x", lenke: "", hent: async (p) => (perioder.push(p), []) };
     await kjorKurshenting([{ maal: { verdipapirId: 1 }, kilde }], periode);
     expect(perioder).toEqual([periode]);
   });

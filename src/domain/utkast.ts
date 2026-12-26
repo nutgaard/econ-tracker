@@ -37,18 +37,18 @@ export type UtkastInput = Kursdata & {
   kildestatuser: readonly Kildestatus[];
 };
 
-/** Kilden bak et hull, fra siste henting. Melding er null når hentingen gikk, men ga for gamle tall. */
-export type Hullkilde = { navn: string; lenke: string; melding: string | null };
+/** Datakilden bak et hull, fra siste henting. Melding er null når hentingen gikk, men ga for gamle tall. */
+export type Datakilde = { navn: string; lenke: string; melding: string | null };
 
 export type Hull =
   /** Kontoen har ingen automatisk kilde, så saldoen må føres. */
   | { kontoId: number; type: "manuell" }
   /** En kurs mangler på eller rett før siste virkedag. */
-  | { kontoId: number; type: "mangler kurs"; maal: Kursmaal; kilde: Hullkilde | null }
+  | { kontoId: number; type: "mangler kurs"; maal: Kursmaal; kilde: Datakilde | null }
   /** Fondskontoen har ingen fondstransaksjoner ennå. */
   | { kontoId: number; type: "mangler transaksjoner" }
   /** Kryptokontoen mangler en fersk beholdning. */
-  | { kontoId: number; type: "mangler beholdning"; kilde: Hullkilde | null };
+  | { kontoId: number; type: "mangler beholdning"; kilde: Datakilde | null };
 
 export type Utkast = {
   maaned: Maaned;
@@ -59,7 +59,7 @@ export type Utkast = {
   hull: Hull[];
 };
 
-function hullkilde(maal: Hentemaal, kildestatuser: readonly Kildestatus[]): Hullkilde | null {
+function hullkilde(maal: Hentemaal, kildestatuser: readonly Kildestatus[]): Datakilde | null {
   const status = kildestatuser.find((s) => maalnokkel(s.maal) === maalnokkel(maal));
   return status ? { navn: status.kilde, lenke: status.lenke, melding: status.melding } : null;
 }

@@ -6,7 +6,7 @@ import { erGjeld, type Kategori } from "./konto";
 import { lesMaalnokkel, maalnokkel, type Kursmaal } from "./kurshenting";
 import { forrigeMaaned, type Maaned } from "./maaned";
 import { lesSaldofeltnavn, saldofeltnavn, type Saldoendring } from "./saldoskjema";
-import type { Hull, Hullkilde, Kursdata } from "./utkast";
+import type { Hull, Datakilde, Kursdata } from "./utkast";
 import type { SaldoForUtregning } from "./utregning";
 import { sisteVirkedag } from "./virkedag";
 
@@ -90,8 +90,8 @@ export type Kursgrunnlag = Kursdata & { sisteVirkedag: string };
 
 export type Kursfelt =
   /** En kurs flere kontoer kan mangle. Føres én gang. */
-  | { type: "kurs"; navn: string; maal: Kursmaal; kontoer: number[]; gjenbruk: number | null; kilde: Hullkilde | null }
-  | { type: "beholdning"; navn: string; kontoId: number; gjenbruk: number | null; kilde: Hullkilde | null };
+  | { type: "kurs"; navn: string; maal: Kursmaal; kontoer: number[]; gjenbruk: number | null; kilde: Datakilde | null }
+  | { type: "beholdning"; navn: string; kontoId: number; gjenbruk: number | null; kilde: Datakilde | null };
 
 /** Feltnavnet for en beholdning, f.eks. «beholdning:5». Kurser bruker maalnokkel. */
 export const beholdningsfeltnavn = (kontoId: number) => `beholdning:${kontoId}`;

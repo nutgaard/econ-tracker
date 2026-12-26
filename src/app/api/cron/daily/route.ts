@@ -10,7 +10,7 @@ import { hentingsperiode, kildestatuser, planleggKurshenting } from "@/domain/ku
 import { kjorBeholdningshenting, kjorKurshenting } from "@/kilder/henting";
 import { erKryptokonto } from "@/domain/kontotype";
 import { forrigeMaaned, maanedFor } from "@/domain/maaned";
-import { beholdningskilder, kurskilder } from "@/kilder";
+import { beholdningsadaptere, kursadaptere } from "@/kilder";
 import { iDag } from "@/lib/tid";
 
 export const dynamic = "force-dynamic";
@@ -37,10 +37,10 @@ export async function GET(request: Request) {
   const dato = iDag();
   const periode = hentingsperiode(dato);
   const [verdipapirer, kontoer] = await Promise.all([hentVerdipapirer(), hentKontoer()]);
-  const kursjobber = planleggKurshenting({ verdipapirer, ...kurskilder(henter, process.env) });
+  const kursjobber = planleggKurshenting({ verdipapirer, ...kursadaptere(henter, process.env) });
   const beholdningsjobber = planleggBeholdningshenting({
     kryptokontoer: kontoer.flatMap((k) => (erKryptokonto(k) && k.kryptokilde && !k.avsluttet ? [{ id: k.id, kryptokilde: k.kryptokilde }] : [])),
-    kilder: beholdningskilder(henter, process.env),
+    kilder: beholdningsadaptere(henter, process.env),
   });
   const [kurser, beholdninger] = await Promise.all([
     kjorKurshenting(kursjobber, periode),

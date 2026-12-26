@@ -1,15 +1,15 @@
 import { describe, expect, test } from "bun:test";
-import type { Kurskilde, Kurspunkt } from "@/kilder/kurskilde";
+import type { Kursadapter, Kurspunkt } from "@/kilder/kursadapter";
 import { kjorKurshenting } from "@/kilder/henting";
 import { hentingsperiode, kildestatuser, lesMaalnokkel, maalnokkel, planleggKurshenting } from "./kurshenting";
 
-const fast = (navn: string, kurser: Kurspunkt[]): Kurskilde => ({
+const fast = (navn: string, kurser: Kurspunkt[]): Kursadapter => ({
   navn,
   lenke: `https://${navn}.example.com`,
   hent: async () => kurser,
 });
 
-const feilende = (navn: string, melding: string): Kurskilde => ({
+const feilende = (navn: string, melding: string): Kursadapter => ({
   navn,
   lenke: `https://${navn}.example.com`,
   hent: async () => {

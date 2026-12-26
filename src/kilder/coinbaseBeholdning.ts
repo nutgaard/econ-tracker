@@ -1,6 +1,6 @@
 import { createPrivateKey, randomBytes, sign } from "node:crypto";
-import type { Beholdningskilde } from "./beholdningskilde";
-import { hentTekst, type Henter } from "./kurskilde";
+import type { Beholdningsadapter } from "./beholdningsadapter";
+import { hentTekst, type Henter } from "./kursadapter";
 
 const base64url = (data: string | Buffer) => Buffer.from(data).toString("base64url");
 
@@ -68,7 +68,7 @@ const STI = "/api/v3/brokerage/accounts";
  * lesetilgang). Uten `COINBASE_KEY_NAME` og `COINBASE_KEY_SECRET` feiler den, og
  * beholdningen blir et hull som føres manuelt.
  */
-export function coinbaseBeholdning({ nokkelnavn, hemmelighet }: CoinbaseOppsett, henter: Henter): Beholdningskilde {
+export function coinbaseBeholdning({ nokkelnavn, hemmelighet }: CoinbaseOppsett, henter: Henter): Beholdningsadapter {
   const hentSide = async (nokkel: Required<CoinbaseOppsett>, cursor: string | null) => {
     const jwt = lagCoinbaseJwt({
       ...nokkel,
