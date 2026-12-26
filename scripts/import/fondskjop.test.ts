@@ -23,6 +23,12 @@ describe("tolkFondskjop", () => {
     ]);
   });
 
+  test("kontoen leses fra kolonne I når den er fylt ut", () => {
+    const rutenett = fondskjop();
+    rutenett[1][8] = "ASK";
+    expect(tolkFondskjop(rutenett).transaksjoner.map((t) => t.konto)).toEqual(["ASK", undefined, undefined]);
+  });
+
   test("fondene og identifikatorene leses fra oversiktene ved siden av, uten duplikater", () => {
     expect(tolkFondskjop(fondskjop()).verdipapirer).toEqual([
       { navn: "Alfa Indeks", identifikator: "NO0000000001.ALFA-WOMF" },

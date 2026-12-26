@@ -22,8 +22,10 @@ export type Oppsett = {
   rabatter: Record<string, string | null>;
   /** Eiendelstype → sats som legges inn for hvert år i arket (f.eks. løsøre, som arket holder utenfor). */
   ekstraRabatter: Record<string, number>;
-  /** Radetiketten til kontoen fondstransaksjonene føres på. */
+  /** Radetiketten til kontoen fondstransaksjoner uten konto i fondskjøpsarket føres på. */
   fondskonto: string;
+  /** Verdi i kontokolonnen i fondskjøpsarket (f.eks. «ASK») → radetiketten til kontoen transaksjonen føres på. */
+  fondskontoer: Record<string, string>;
   /** Eiendelstypen med satsen arket brukte på krypto. Kontrollen venter nøyaktig krypto × denne satsen i avvik. */
   kryptorabatt: string;
   /** Feilførte fond i fondskjøpsarket: transaksjonen på datoen flyttes fra `fond` til `nyttFond`. */
@@ -64,12 +66,16 @@ function lesRettelse(v: unknown): Oppsett["rettelser"][number] {
 /** Sjekker og leser oppsettfila. Kaster med en forklaring om noe er galt. */
 export function lesOppsett(json: unknown): Oppsett {
   krev(erObjekt(json), "må være et JSON-objekt");
-  const { kontoer, rabatter, ekstraRabatter = {}, fondskonto, kryptorabatt, rettelser = [] } = json;
+  const { kontoer, rabatter, ekstraRabatter = {}, fondskonto, fondskontoer = {}, kryptorabatt, rettelser = [] } = json;
   krev(erObjekt(kontoer), "kontoer må være et objekt");
   krev(erObjekt(rabatter), "rabatter må være et objekt");
   krev(erObjekt(ekstraRabatter), "ekstraRabatter må være et objekt");
   krev(Array.isArray(rettelser), "rettelser må være en liste");
   krev(typeof fondskonto === "string" && erObjekt(kontoer[fondskonto]), "fondskonto må være etiketten til en konto i kontoer");
+  krev(
+    erObjekt(fondskontoer) && Object.values(fondskontoer).every((v) => typeof v === "string" && erObjekt(kontoer[v])),
+    "fondskontoer må peke på etiketter til kontoer i kontoer",
+  );
   krev(typeof kryptorabatt === "string", "kryptorabatt må være en eiendelstype");
   krev(
     Object.values(rabatter).every((v) => v === null || typeof v === "string"),
@@ -84,6 +90,7 @@ export function lesOppsett(json: unknown): Oppsett {
     rabatter: rabatter as Record<string, string | null>,
     ekstraRabatter: ekstraRabatter as Record<string, number>,
     fondskonto,
+    fondskontoer: fondskontoer as Record<string, string>,
     kryptorabatt,
     rettelser: rettelser.map(lesRettelse),
   };

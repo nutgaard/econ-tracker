@@ -15,13 +15,18 @@ const gyldig = {
 
 describe("lesOppsett", () => {
   test("et gyldig oppsett leses, og valgfrie felt får standardverdier", () => {
-    expect(lesOppsett(gyldig)).toEqual({ ...gyldig, ekstraRabatter: {}, rettelser: [] });
+    expect(lesOppsett(gyldig)).toEqual({ ...gyldig, ekstraRabatter: {}, rettelser: [], fondskontoer: {} });
+  });
+
+  test("fondskontoer kobler verdiene i kontokolonnen til kontoer", () => {
+    expect(lesOppsett({ ...gyldig, fondskontoer: { BRUK: "Brukskonto" } }).fondskontoer).toEqual({ BRUK: "Brukskonto" });
   });
 
   test.each([
     { navn: "ukjent kategori", endring: { kontoer: { X: { kategori: "aksjer" } } } },
     { navn: "ukjent kryptokilde", endring: { kontoer: { X: { kategori: "gjeld", kryptokilde: "lommebok" } } } },
     { navn: "fondskontoen finnes ikke", endring: { fondskonto: "Ukjent" } },
+    { navn: "fondskontoer peker på ukjent konto", endring: { fondskontoer: { X: "Ukjent" } } },
     { navn: "ekstra rabatt over 1", endring: { ekstraRabatter: { losore: 2 } } },
     { navn: "rettelse uten nytt fond", endring: { rettelser: [{ dato: "2030-01-01", fond: "A" }] } },
   ])("$navn gir feil", ({ endring }) => {
