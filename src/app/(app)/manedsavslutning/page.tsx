@@ -17,6 +17,7 @@ import {
 } from "@/domain/guide";
 import { forrigeMaaned } from "@/domain/maaned";
 import { denneMaaneden } from "@/lib/tid";
+import { lesUgyldige } from "@/lib/ugyldige";
 import { Warning } from "@/ui/Warning";
 import { Guidekort } from "./Guidekort";
 import { KontrollSteg } from "./KontrollSteg";
@@ -34,7 +35,7 @@ export default async function GuidePage({ searchParams }: PageProps<"/manedsavsl
   await requireUser();
   const maaned = forrigeMaaned(denneMaaneden());
   const params = await searchParams;
-  const ugyldige = new Set(String(params.ugyldig ?? "").split(",").filter(Boolean));
+  const ugyldige = lesUgyldige(params.ugyldig);
 
   const [{ utkast, hull }, { kontoer, avslutninger }, verdipapirer, verdipapirkurser, btc, boligprisindeks, kryptobeholdninger, transaksjoner] =
     await Promise.all([
@@ -48,7 +49,7 @@ export default async function GuidePage({ searchParams }: PageProps<"/manedsavsl
       hentFondstransaksjoner(),
     ]);
 
-  const fondskontoer = kontoer.filter((k) => k.fondskonto && k.avsluttet === null);
+  const fondskontoer = kontoer.filter((k) => k.kontotype === "fond" && k.avsluttet === null);
   const harFondskontoer = fondskontoer.length > 0;
   const alleSteg = guidesteg({ hull, harFondskontoer });
   const steg: Steg = lesSteg(params.steg, alleSteg);

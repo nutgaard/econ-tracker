@@ -15,12 +15,13 @@ import { forrigeMaaned } from "@/domain/maaned";
 import type { Saldoendring } from "@/domain/saldoskjema";
 import { sisteVirkedag } from "@/domain/virkedag";
 import { denneMaaneden, iDag } from "@/lib/tid";
+import { ugyldigeParam } from "@/lib/ugyldige";
 
 /** Guiden gjelder alltid forrige måned. */
 const guidemaaned = () => forrigeMaaned(denneMaaneden());
 
 const tilSteg = (steg: string, ugyldige: readonly string[] = []): never => {
-  const ugyldig = ugyldige.length > 0 ? `&ugyldig=${encodeURIComponent(ugyldige.join(","))}` : "";
+  const ugyldig = ugyldige.length > 0 ? `&${ugyldigeParam(ugyldige)}` : "";
   redirect(`/manedsavslutning?steg=${STEG.includes(steg as Steg) ? steg : "oppsummering"}${ugyldig}`);
 };
 

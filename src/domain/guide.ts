@@ -5,7 +5,7 @@ import { lesBelop } from "./belop";
 import { erGjeld, type Kategori } from "./konto";
 import { lesMaalnokkel, maalnokkel, type Kursmaal } from "./kurshenting";
 import { forrigeMaaned, type Maaned } from "./maaned";
-import type { Saldoendring } from "./saldoskjema";
+import { lesSaldofeltnavn, saldofeltnavn, type Saldoendring } from "./saldoskjema";
 import type { Hull, Hullkilde } from "./utkast";
 import type { SaldoForUtregning } from "./utregning";
 import { sisteVirkedag } from "./virkedag";
@@ -74,9 +74,6 @@ export function lesSteg(verdi: unknown, steg: readonly Steg[]): Steg {
 
 /** Et felt for en saldo som føres manuelt. Gjenbruk er saldoen fra forrige måned. */
 export type Saldofelt = { kontoId: number; navn: string; gjenbruk: number | null };
-
-/** Feltnavnet for en saldo i skjemaene i guiden, f.eks. «saldo:4». */
-export const saldofeltnavn = (kontoId: number) => `saldo:${kontoId}`;
 
 /** Feltene i saldosteget: én per konto som må føres, med forrige måneds saldo til gjenbruk. */
 export function saldofelt(hull: readonly Hull[], forrige: readonly SaldoForUtregning[]): Saldofelt[] {
@@ -154,14 +151,15 @@ const heltall = (tekst: string | undefined) => (tekst && /^[1-9]\d*$/.test(tekst
 
 /** Hva et felt i guiden betyr. Ukjente felt gir null og hoppes over. */
 function tolkFelt(navn: string, { maaned, sisteVirkedag }: Dager): Felttolkning | null {
-  const [type, verdi] = navn.split(":");
-  const id = heltall(verdi);
-  if (type === "saldo" && id !== null) {
+  const kontoId = lesSaldofeltnavn(navn);
+  if (kontoId !== null) {
     return {
       gyldig: () => true,
-      legg: (inn, belop) => ({ ...inn, saldoer: [...inn.saldoer, { kontoId: id, type: "lagre", belop, kilde: "manuell" }] }),
+      legg: (inn, belop) => ({ ...inn, saldoer: [...inn.saldoer, { kontoId, type: "lagre", belop, kilde: "manuell" }] }),
     };
   }
+  const [type, verdi] = navn.split(":");
+  const id = heltall(verdi);
   if (type === "beholdning" && id !== null) {
     return {
       gyldig: (n) => n >= 0,
