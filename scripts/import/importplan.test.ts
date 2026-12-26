@@ -40,6 +40,7 @@ const oppsett: Oppsett = {
   rabatter: { Aksjefond: "aksjefond", "Bolig - Primær": null },
   ekstraRabatter: {},
   fondskonto: "Fondskonto",
+  fondskontoer: {},
   kryptorabatt: "aksjefond",
   rettelser: [],
 };
@@ -186,6 +187,18 @@ describe("lagImportplan: fondstransaksjoner", () => {
       eiendelstype: "aksjefond",
       kontotype: "fond",
     });
+  });
+
+  test("en transaksjon med konto føres på kontoen fondskontoer peker på, og den blir en fondskonto", () => {
+    const medKonto = { ...fond, transaksjoner: [{ ...fond.transaksjoner[0], konto: "BRUK" }, fond.transaksjoner[1]] };
+    const p = plan(lagImportplan([], medKonto, { ...oppsett, fondskontoer: { BRUK: "Brukskonto" } }));
+    expect(p.fondstransaksjoner.map((t) => t.konto)).toEqual(["Brukskonto", "Mine fond"]);
+    expect(p.kontoer).toContainEqual({ navn: "Brukskonto", kategori: "bankinnskudd", kontotype: "fond" });
+  });
+
+  test("en konto som fondskontoer ikke kjenner gir feil", () => {
+    const medKonto = { ...fond, transaksjoner: [{ ...fond.transaksjoner[0], konto: "UKJENT" }] };
+    expect(feil(lagImportplan([], medKonto, oppsett)).join()).toContain("UKJENT");
   });
 
   test("to like kjøp samme dag får hver sin importnøkkel, så begge importeres", () => {

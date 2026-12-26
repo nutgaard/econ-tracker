@@ -49,10 +49,15 @@ const unike = <T>(verdier: readonly T[]) => [...new Set(verdier)];
 
 const kontonavn = (oppsett: Oppsett, etikett: string) => oppsett.kontoer[etikett]?.navn ?? etikett;
 
-/** Kontoen fondstransaksjonene føres på, er en fondskonto, og en konto med kryptokilde er en kryptokonto. */
+/** Etiketten til kontoen en fondstransaksjon føres på: fra kontokolonnen om den er fylt ut, ellers `fondskonto`. */
+const fondskontoFor = (oppsett: Oppsett, t: Fondskjop): string | undefined =>
+  t.konto === undefined ? oppsett.fondskonto : oppsett.fondskontoer[t.konto];
+
+/** `fondskonto` og kontoene i `fondskontoer` er fondskontoer, og en konto med kryptokilde er en kryptokonto. */
 function kontoImport(oppsett: Oppsett, etikett: string): KontoImport {
   const { navn, ...resten } = oppsett.kontoer[etikett] as Kontooppsett;
-  const kontotype: Kontotype = resten.kryptokilde ? "krypto" : etikett === oppsett.fondskonto ? "fond" : "manuell";
+  const erFondskonto = etikett === oppsett.fondskonto || Object.values(oppsett.fondskontoer).includes(etikett);
+  const kontotype: Kontotype = resten.kryptokilde ? "krypto" : erFondskonto ? "fond" : "manuell";
   return { navn: navn ?? etikett, ...resten, kontotype };
 }
 
@@ -136,7 +141,7 @@ function medImportnokler(transaksjoner: readonly Omit<FondstransaksjonImport, "i
 function fondstransaksjoner(
   oppsett: Oppsett,
   fond: Fondskjopsark,
-): { verdier: FondstransaksjonImport[]; feil: string[]; advarsler: string[] } {
+): { verdier: FondstransaksjonImport[]; kontoer: string[]; feil: string[]; advarsler: string[] } {
   const treffer = (r: Oppsett["rettelser"][number], t: Fondskjop) => r.dato === t.dato && r.fond === t.fond;
   const rettet = fond.transaksjoner.map((t) => {
     const rettelse = oppsett.rettelser.find((r) => treffer(r, t));
@@ -145,17 +150,21 @@ function fondstransaksjoner(
   const bom = oppsett.rettelser.filter((r) => !fond.transaksjoner.some((t) => treffer(r, t)));
   const identifikator = new Map(fond.verdipapirer.map((v) => [v.navn, v.identifikator]));
   const utenId = unike(rettet.filter((t) => !identifikator.has(t.fond)).map((t) => t.fond));
-  const konto = kontonavn(oppsett, oppsett.fondskonto);
+  const ukjenteKontoer = unike(rettet.filter((t) => fondskontoFor(oppsett, t) === undefined).map((t) => t.konto));
+  const kontoer = unike(rettet.flatMap((t) => fondskontoFor(oppsett, t) ?? []));
   return {
     verdier: medImportnokler(
       rettet.flatMap((t) => {
         const id = identifikator.get(t.fond);
-        return id
-          ? [{ konto, identifikator: id, dato: t.dato, antall: avrund(t.antall, 6), andelskurs: avrund(t.andelskurs, 6) }]
+        const etikett = fondskontoFor(oppsett, t);
+        return id && etikett
+          ? [{ konto: kontonavn(oppsett, etikett), identifikator: id, dato: t.dato, antall: avrund(t.antall, 6), andelskurs: avrund(t.andelskurs, 6) }]
           : [];
       }),
     ),
+    kontoer,
     feil: [
+      ...ukjenteKontoer.map((k) => `Kontoen «${k}» i fondskjøpsarket finnes ikke i fondskontoer i oppsettet`),
       ...utenId.map((f) => `Fondet «${f}» har ingen identifikator i fondsoversiktene`),
       ...bom.map((r) => `Rettelsen for «${r.fond}» ${r.dato} treffer ingen transaksjon`),
     ],
@@ -178,7 +187,7 @@ export function lagImportplan(ark: readonly Aarsark[], fond: Fondskjopsark, opps
 
   const brukte = unike([
     ...kolonner.flatMap((k) => k.saldoer.map((s) => s.etikett)).filter((e) => oppsett.kontoer[e]),
-    ...(transaksjoner.verdier.length > 0 ? [oppsett.fondskonto] : []),
+    ...transaksjoner.kontoer,
     ...Object.keys(oppsett.kontoer).filter((e) => skatt.verdier.some((f) => f.konto === kontonavn(oppsett, e))),
   ]);
   return {

@@ -17,6 +17,7 @@
   "rabatter": { "Bolig - Primær": null, "Aksjefond": "aksjefond", "Aksjesparekonto": "aksjesparekonto" },
   "ekstraRabatter": { "losore": 1 },
   "fondskonto": "Aksjesparekonto",
+  "fondskontoer": { "ASK": "Aksjesparekonto" },
   "kryptorabatt": "aksjesparekonto",
   "rettelser": [{ "dato": "2030-02-03", "fond": "Alfa Indeks N", "nyttFond": "Alfa Indeks A" }]
 }

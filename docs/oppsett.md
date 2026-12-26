@@ -56,7 +56,8 @@ Historikken fra det gamle regnearket importeres én gang med skriptene i `script
 2. Kopier `scripts/import/oppsett.eksempel.json` til en lokal fil, og fyll inn radetikettene fra årsarkene:
    - `kontoer`: hver radetikett i kolonne A blir en konto med `kategori` og eventuelt `navn`, `eiendelstype`, `pantIBolig` og `kryptokilde`. En etikett som står to ganger, heter «Etikett (2)» andre gang. `null` hopper over raden, og den må da være tom eller 0 overalt.
    - `rabatter`: etikettene i blokken «Verdisettingsrabatt» → eiendelstype (`null` = brukes ikke). `ekstraRabatter` legges inn for hvert år, f.eks. `"losore": 1` fordi arket holder løsøre utenfor ligningsverdien.
-   - `fondskonto`: radetiketten til kontoen fondstransaksjonene føres på. Den blir en fondskonto.
+   - `fondskonto`: radetiketten til kontoen fondstransaksjoner uten konto føres på. Den blir en fondskonto.
+   - `fondskontoer` (valgfri): kobler verdiene i kontokolonnen (kolonne I) i fondskjøpsarket til radetiketter, f.eks. `{ "ASK": "Aksjesparekonto" }`. Kontoene blir fondskontoer.
    - `kryptorabatt`: eiendelstypen med satsen arket brukte på krypto.
    - `rettelser`: flytter en transaksjon i «Fondkjøp» til et annet fond (dato + fond → nyttFond) når fondsnavnet i arket er feil. Kontrollen advarer om andelskurser som er langt unna fondets andre kurser.
 3. Kjør kontrollen: `bun run import:kontroll <eksport.xlsx> <oppsett.json>`. Den regner ut alle summer på nytt med appens utregningsmodul og sammenligner med arket. Det eneste tillatte avviket er skattemessig formue, som skal være nøyaktig krypto × rabatt høyere fordi krypto ikke har verdsettelsesrabatt. Legg til `--vis-belop` for å se tallene i avvikene.

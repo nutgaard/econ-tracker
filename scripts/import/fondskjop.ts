@@ -1,7 +1,7 @@
 import type { Celle, Rutenett } from "./rutenett";
 
 /** En rad i fondskjøpsarket. `rad` er radnummeret i arket (fra 1), for feilmeldinger. */
-export type Fondskjop = { rad: number; dato: string; fond: string; antall: number; andelskurs: number };
+export type Fondskjop = { rad: number; dato: string; fond: string; antall: number; andelskurs: number; konto?: string };
 
 export type Fondsoversikt = { navn: string; identifikator: string };
 
@@ -22,7 +22,7 @@ function lesTall(celle: Celle | undefined, rad: number, felt: string, gyldig: (n
   return celle;
 }
 
-/** Transaksjonene i kolonne A–D fra rad 2 til første rad uten dato. */
+/** Transaksjonene i kolonne A–D (og kontoen i kolonne I, om den er fylt ut) fra rad 2 til første rad uten dato. */
 function lesTransaksjoner(rutenett: Rutenett): Fondskjop[] {
   const rader = rutenett.slice(1);
   const slutt = rader.findIndex((r) => tekst(r[0]) === "");
@@ -30,7 +30,9 @@ function lesTransaksjoner(rutenett: Rutenett): Fondskjop[] {
     const rad = i + 2;
     const fond = tekst(r[1]);
     if (!fond) throw new Error(`Rad ${rad}: mangler fond`);
+    const konto = tekst(r[8]);
     return {
+      ...(konto ? { konto } : {}),
       rad,
       dato: lesDato(r[0], rad),
       fond,

@@ -8,6 +8,7 @@ const oppsett: Oppsett = {
   rabatter: {},
   ekstraRabatter: {},
   fondskonto: "Fondskonto",
+  fondskontoer: {},
   kryptorabatt: "aksjefond",
   rettelser: [],
 };
