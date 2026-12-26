@@ -26,7 +26,7 @@ export function Utvikling({ data: { maaneder, serier } }: Props) {
         <>
           <LineChart
             maaneder={maaneder}
-            serier={farget}
+            serier={farget.map((s) => ({ ...s, trend: s.trend.helePerioden }))}
             label="Linjegraf over formuesutvikling"
             gapLabel="Ingen månedsavslutning"
           />

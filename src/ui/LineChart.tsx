@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useId, useRef, useState, type PointerEvent } from "react";
+import type { Trend } from "@/domain/trend";
 import { ChartTooltip, TooltipRow } from "./ChartTooltip";
 import { formatKroner, formatMaaned } from "./format";
 import { linjegraf, naermesteMaaned, type Linjegraf } from "./linjegraf";
@@ -13,6 +14,8 @@ export type ChartSerie = {
   farge: string;
   /** Én verdi per måned. Null er et hull og brytes i linja. */
   verdier: (number | null)[];
+  /** Trenden for hele perioden, tegnet stiplet. Null eller utelatt gir ingen trendlinje. */
+  trend?: Trend | null;
 };
 
 type Props = {
@@ -61,6 +64,7 @@ export function LineChart({ maaneder, serier, label, gapLabel }: Props) {
   const [ref, bredde] = useBredde();
   const [peker, setPeker] = useState<Peker | null>(null);
   const geometri = bredde ? linjegraf({ maaneder, serier, bredde }) : null;
+  const klipp = useId();
 
   function onPointerMove(event: PointerEvent<SVGRectElement>) {
     if (!geometri) return;
@@ -91,6 +95,29 @@ export function LineChart({ maaneder, serier, label, gapLabel }: Props) {
               </text>
             </g>
           ))}
+          <clipPath id={klipp}>
+            <rect
+              x={geometri.plott.venstre}
+              y={geometri.plott.topp}
+              width={Math.max(0, geometri.plott.hoyre - geometri.plott.venstre)}
+              height={Math.max(0, geometri.plott.bunn - geometri.plott.topp)}
+            />
+          </clipPath>
+          <g clipPath={`url(#${klipp})`}>
+            {geometri.linjer.map(({ nokkel, trend }, i) =>
+              trend ? (
+                <line
+                  key={nokkel}
+                  className={styles.trend}
+                  x1={trend.fra.x}
+                  y1={trend.fra.y}
+                  x2={trend.til.x}
+                  y2={trend.til.y}
+                  stroke={serier[i].farge}
+                />
+              ) : null,
+            )}
+          </g>
           {geometri.linjer.map(({ nokkel, d, punkter }, i) => (
             <g key={nokkel}>
               {d && <path className={styles.line} d={d} stroke={serier[i].farge} />}
