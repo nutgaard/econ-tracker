@@ -136,3 +136,7 @@ Innskudd minus uttak på en investeringskonto i en periode.
 
 **Avkastning**:
 Endring i saldo som ikke skyldes nettoinnskudd, altså markedsbevegelse.
+
+**Trend**:
+Gjennomsnittlig endring per måned i en serie, lest som stigningstallet til den rette linja som passer best til saldoene i en periode. Oppgis for hele perioden og for de siste 12 månedene.
+_Unngå_: interpolasjon, vekst (alene)
