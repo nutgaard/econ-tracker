@@ -19,7 +19,10 @@ Saldoen på alle konti ved utgangen av en måned (rett før lønn siste virkedag
 _Unngå_: Avregning, månedssaldo
 
 **Siste virkedag**:
-Siste dag i måneden som ikke er helg, norsk helligdag, julaften eller nyttårsaften. Månedsavslutningen gjelder denne dagen, og kursene velges herfra.
+Siste dag i måneden som ikke er helg, norsk helligdag, julaften (24. desember) eller nyttårsaften (31. desember). Månedsavslutningen gjelder denne dagen, og kursene velges herfra (ADR 0005).
+
+**Fersk kurs**:
+En hentet kurs eller beholdning fra de siste sju dagene før siste virkedag. En eldre hentet kurs brukes ikke; da blir det et hull (ADR 0005).
 
 **Utkast**:
 Månedsavslutningen slik systemet lager den selv: alle saldoer som kan hentes eller regnes ut, og en liste over hull.
@@ -28,7 +31,15 @@ Månedsavslutningen slik systemet lager den selv: alle saldoer som kan hentes el
 En konto i utkastet uten saldo, fordi den må føres manuelt eller fordi en kurs eller beholdning mangler. Fylles i guiden.
 
 **Kilde**:
-Hvor en saldo kommer fra: hentet automatisk (bank, børs, indeks), utregnet fra beholdning og kurs, eller ført manuelt.
+Hvor en saldo, kurs eller beholdning kommer fra: hentet automatisk, utregnet fra beholdning og kurs, eller ført manuelt. Bare disse tre verdiene.
+_Unngå_: kilde om tjenesten tallene hentes fra (bruk datakilde)
+
+**Kontotype**:
+Hvordan saldoen på en konto fylles ut: manuell, fond, krypto eller bolig. Eieren velger den per konto, og kilden følger av den (manuell gir manuell, de andre gir utregnet).
+
+**Datakilde**:
+Den eksterne tjenesten en kurs eller beholdning hentes fra (f.eks. Oslo Børs, Coinbase, Eiendom Norge). I koden snakker en adapter med datakilden, og kildestatus er utfallet av siste henting fra den.
+_Unngå_: kilde (alene)
 
 **Overstyrt**:
 En hentet eller utregnet saldo du har rettet for hånd. Den beholder kilden, og utkastet skriver aldri over den.
