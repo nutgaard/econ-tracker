@@ -1,6 +1,7 @@
 import { requireUser } from "@/auth/current-user";
 import { hentFormuegrunnlag } from "@/db/formue";
 import { formuetabell, type Tabellrad } from "@/domain/formuetabell";
+import { formueserier } from "@/domain/formueserier";
 import { erGjeld, KATEGORIER, KATEGORINAVN } from "@/domain/konto";
 import { forrigeMaaned } from "@/domain/maaned";
 import { denneMaaneden } from "@/lib/tid";
@@ -16,6 +17,7 @@ import { Percent } from "@/ui/Percent";
 import { Row } from "@/ui/Row";
 import { Table, Td, Th, Tr } from "@/ui/Table";
 import { TextLink } from "@/ui/TextLink";
+import { Utvikling } from "./Utvikling";
 
 const KOLONNER = KATEGORIER.length + 5;
 
@@ -76,6 +78,8 @@ export default async function OversiktPage() {
     tilOgMed: forrige,
     skattegrunnlag,
   }).reverse();
+  // Grafen går fra første til siste månedsavslutning, uten tomme måneder etter den siste.
+  const serier = formueserier(formuetabell({ kontoer: kontoerForUtregning, avslutninger, skattegrunnlag }));
 
   return (
     <>
@@ -88,6 +92,7 @@ export default async function OversiktPage() {
           </Row>
         </form>
       </Row>
+      <Utvikling data={serier} />
       <Card title="Formue per måned">
         {rader.length === 0 ? (
           <Muted>
