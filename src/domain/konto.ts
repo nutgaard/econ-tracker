@@ -23,3 +23,7 @@ export const KILDENAVN: Record<Kilde, string> = {
 export function erGjeld(kategori: Kategori): boolean {
   return kategori === "gjeld";
 }
+
+export function erKategori(verdi: unknown): verdi is Kategori {
+  return KATEGORIER.includes(verdi as Kategori);
+}

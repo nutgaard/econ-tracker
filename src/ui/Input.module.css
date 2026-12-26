@@ -1,0 +1,24 @@
+.input {
+  min-width: 0;
+  font: inherit;
+  padding: 8px 10px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  background: var(--input-bg);
+  color: var(--text-primary);
+}
+
+.numeric {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.invalid {
+  border-color: var(--warn);
+}
+
+.input:focus-visible {
+  outline: 1px solid var(--accent);
+  border-color: var(--accent);
+}

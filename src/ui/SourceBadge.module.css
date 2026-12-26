@@ -1,0 +1,23 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.78em;
+  padding: 2px 8px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.hentet .icon {
+  color: var(--series-1);
+}
+
+.utregnet .icon {
+  color: var(--series-3);
+}
+
+.manuell .icon {
+  color: var(--text-secondary);
+}

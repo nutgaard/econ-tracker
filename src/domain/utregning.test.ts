@@ -65,7 +65,7 @@ describe("beregnMaaned: summer per kategori", () => {
 
 describe("beregnMaaned: andel av formue", () => {
   const kontoer = [konto(1, "bankinnskudd"), konto(2, "bolig"), konto(3, "gjeld")];
-  const andeler = (saldoer: ReturnType<typeof saldo>[]) =>
+  const andeler = (saldoer: readonly ReturnType<typeof saldo>[]) =>
     Object.fromEntries(
       beregnMaaned({ maaned: "2025-03", kontoer, saldoer }).kontoer.map((k) => [k.kontoId, k.andelAvFormue]),
     );

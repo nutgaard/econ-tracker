@@ -1,0 +1,42 @@
+.wrap {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.th {
+  font-weight: 500;
+  color: var(--text-secondary);
+  font-size: 0.8em;
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  letter-spacing: var(--label-ls);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.td {
+  padding: var(--row-pad);
+  border-bottom: 1px solid var(--line-soft);
+  vertical-align: middle;
+}
+
+.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.strong {
+  font-weight: 600;
+}
+
+.sum .td {
+  border-top: 1px solid var(--line);
+  font-weight: 600;
+}

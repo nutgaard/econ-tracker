@@ -22,3 +22,8 @@ export function maanederMellom(fra: Maaned, til: Maaned): Maaned[] {
 export function maanedFor(dato: string): Maaned {
   return dato.slice(0, 7);
 }
+
+export function forrigeMaaned(maaned: Maaned): Maaned {
+  const [aar, mnd] = maaned.split("-").map(Number);
+  return mnd === 1 ? `${aar - 1}-12` : `${aar}-${String(mnd - 1).padStart(2, "0")}`;
+}

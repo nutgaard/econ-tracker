@@ -1,0 +1,31 @@
+import clsx from "clsx";
+import styles from "./Input.module.css";
+
+type Props = {
+  name: string;
+  defaultValue?: string;
+  placeholder?: string;
+  required?: boolean;
+  type?: "text" | "month";
+  /** Beløpsfelt: tall i monospace, høyrejustert og numerisk tastatur. */
+  amount?: boolean;
+  invalid?: boolean;
+  label?: string;
+};
+
+export function Input({ name, defaultValue, placeholder, required, type = "text", amount = false, invalid = false, label }: Props) {
+  return (
+    <input
+      className={clsx(styles.input, amount && styles.numeric, invalid && styles.invalid)}
+      name={name}
+      type={type}
+      defaultValue={defaultValue}
+      placeholder={placeholder}
+      required={required}
+      inputMode={amount ? "decimal" : undefined}
+      autoComplete="off"
+      aria-invalid={invalid || undefined}
+      aria-label={label}
+    />
+  );
+}
