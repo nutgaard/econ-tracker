@@ -27,3 +27,10 @@ export function forrigeMaaned(maaned: Maaned): Maaned {
   const [aar, mnd] = maaned.split("-").map(Number);
   return mnd === 1 ? `${aar - 1}-12` : `${aar}-${String(mnd - 1).padStart(2, "0")}`;
 }
+
+/** Siste kalenderdag i måneden, «ÅÅÅÅ-MM-DD». */
+export function sisteDagIMaaned(maaned: Maaned): string {
+  const [aar, mnd] = maaned.split("-").map(Number);
+  const dager = new Date(Date.UTC(aar, mnd, 0)).getUTCDate();
+  return `${maaned}-${String(dager).padStart(2, "0")}`;
+}

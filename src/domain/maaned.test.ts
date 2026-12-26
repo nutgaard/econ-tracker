@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { erMaaned, forrigeMaaned, maanederMellom, nesteMaaned } from "./maaned";
+import { erMaaned, forrigeMaaned, maanederMellom, nesteMaaned, sisteDagIMaaned } from "./maaned";
 
 describe("maaned", () => {
   test.each([
@@ -22,5 +22,17 @@ describe("maaned", () => {
     ["mars", false],
   ])("«%s» er en måned: %s", (verdi, forventet) => {
     expect(erMaaned(verdi)).toBe(forventet);
+  });
+});
+
+describe("sisteDagIMaaned", () => {
+  test.each([
+    ["2025-01", "2025-01-31"],
+    ["2025-02", "2025-02-28"],
+    ["2024-02", "2024-02-29"],
+    ["2025-04", "2025-04-30"],
+    ["2025-12", "2025-12-31"],
+  ])("%s → %s", (maaned, dato) => {
+    expect(sisteDagIMaaned(maaned)).toBe(dato);
   });
 });
