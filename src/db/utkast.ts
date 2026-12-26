@@ -5,7 +5,7 @@ import { hentBoliger } from "./bolig";
 import { hentFondstransaksjoner } from "./fond";
 import { hentKildestatuser } from "./kildestatus";
 import { hentKontoerForUtregning } from "./kontoer";
-import { hentKursgrunnlag } from "./kursgrunnlag";
+import { hentKursdata } from "./kursdata";
 import { hentLagredeSaldoer, lagreUtkastendringer } from "./manedsavslutninger";
 
 export type UtkastMedHull = {
@@ -15,15 +15,15 @@ export type UtkastMedHull = {
 };
 
 async function byggUtkast(maaned: Maaned) {
-  const [{ forUtregning }, boliger, fondstransaksjoner, kursgrunnlag, kildestatuser, lagrede] = await Promise.all([
+  const [{ forUtregning }, boliger, fondstransaksjoner, kursdata, kildestatuser, lagrede] = await Promise.all([
     hentKontoerForUtregning(),
     hentBoliger(),
     hentFondstransaksjoner(),
-    hentKursgrunnlag(),
+    hentKursdata(),
     hentKildestatuser(),
     hentLagredeSaldoer(maaned),
   ]);
-  const utkast = lagUtkast({ maaned, kontoer: forUtregning, boliger, fondstransaksjoner, ...kursgrunnlag, kildestatuser });
+  const utkast = lagUtkast({ maaned, kontoer: forUtregning, boliger, fondstransaksjoner, ...kursdata, kildestatuser });
   return { utkast, lagrede };
 }
 

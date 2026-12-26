@@ -6,7 +6,7 @@ import { erGjeld, type Kategori } from "./konto";
 import { lesMaalnokkel, maalnokkel, type Kursmaal } from "./kurshenting";
 import { forrigeMaaned, type Maaned } from "./maaned";
 import { lesSaldofeltnavn, saldofeltnavn, type Saldoendring } from "./saldoskjema";
-import type { Hull, Hullkilde } from "./utkast";
+import type { Hull, Hullkilde, Kursdata } from "./utkast";
 import type { SaldoForUtregning } from "./utregning";
 import { sisteVirkedag } from "./virkedag";
 
@@ -86,12 +86,7 @@ export function saldofelt(hull: readonly Hull[], forrige: readonly SaldoForUtreg
     }));
 }
 
-export type Kursgrunnlag = {
-  sisteVirkedag: string;
-  verdipapirkurser: readonly Kurs[];
-  indekskurser: readonly Indekskurs[];
-  kryptobeholdninger: readonly Kryptobeholdning[];
-};
+export type Kursgrunnlag = Kursdata & { sisteVirkedag: string };
 
 export type Kursfelt =
   /** En kurs flere kontoer kan mangle. Føres én gang. */

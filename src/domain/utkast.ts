@@ -20,16 +20,20 @@ const ferske = <K extends { dato: string }>(kurser: readonly K[], dato: string):
   return kurser.filter((k) => k.dato >= tidligst);
 };
 
-export type UtkastInput = {
-  maaned: Maaned;
-  kontoer: readonly KontoForUtregning[];
-  boliger: readonly Bolig[];
-  fondstransaksjoner: readonly Fondstransaksjon[];
+/** Kursene og beholdningene utkastet og guiden regner ut saldoene fra. Utvalget gjøres her. */
+export type Kursdata = {
   verdipapirkurser: readonly Kurs[];
   /** BTC/NOK og boligprisindeksen. */
   indekskurser: readonly Indekskurs[];
   kryptobeholdninger: readonly Kryptobeholdning[];
-  /** Siste henting per kilde, så et hull kan vise lenke og feilmelding. */
+};
+
+export type UtkastInput = Kursdata & {
+  maaned: Maaned;
+  kontoer: readonly KontoForUtregning[];
+  boliger: readonly Bolig[];
+  fondstransaksjoner: readonly Fondstransaksjon[];
+  /** Siste henting per datakilde, så et hull kan vise lenke og feilmelding. */
   kildestatuser: readonly Kildestatus[];
 };
 

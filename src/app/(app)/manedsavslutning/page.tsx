@@ -1,8 +1,7 @@
 import { requireUser } from "@/auth/current-user";
-import { hentFondstransaksjoner, hentKurser, hentVerdipapirer } from "@/db/fond";
+import { hentFondstransaksjoner, hentVerdipapirer } from "@/db/fond";
 import { hentFormuegrunnlag } from "@/db/formue";
-import { hentKryptobeholdninger } from "@/db/krypto";
-import { hentIndekskurser } from "@/db/kurser";
+import { hentKursdata } from "@/db/kursdata";
 import { hentUtkast } from "@/db/utkast";
 import {
   guidesteg,
@@ -37,17 +36,13 @@ export default async function GuidePage({ searchParams }: PageProps<"/manedsavsl
   const params = await searchParams;
   const ugyldige = lesUgyldige(params.ugyldig);
 
-  const [{ utkast, hull }, { kontoer, avslutninger }, verdipapirer, verdipapirkurser, btc, boligprisindeks, kryptobeholdninger, transaksjoner] =
-    await Promise.all([
-      hentUtkast(maaned),
-      hentFormuegrunnlag(),
-      hentVerdipapirer(),
-      hentKurser(),
-      hentIndekskurser("btc-nok"),
-      hentIndekskurser("boligprisindeks"),
-      hentKryptobeholdninger(),
-      hentFondstransaksjoner(),
-    ]);
+  const [{ utkast, hull }, { kontoer, avslutninger }, verdipapirer, kursdata, transaksjoner] = await Promise.all([
+    hentUtkast(maaned),
+    hentFormuegrunnlag(),
+    hentVerdipapirer(),
+    hentKursdata(),
+    hentFondstransaksjoner(),
+  ]);
 
   const fondskontoer = kontoer.filter((k) => k.kontotype === "fond" && k.avsluttet === null);
   const harFondskontoer = fondskontoer.length > 0;
@@ -74,12 +69,7 @@ export default async function GuidePage({ searchParams }: PageProps<"/manedsavsl
         )}
         {steg === "kurser" && (
           <KursSteg
-            felt={kursfelt(hull, {
-              sisteVirkedag: utkast.sisteVirkedag,
-              verdipapirkurser,
-              indekskurser: [...btc, ...boligprisindeks],
-              kryptobeholdninger,
-            })}
+            felt={kursfelt(hull, { sisteVirkedag: utkast.sisteVirkedag, ...kursdata })}
             maaned={maaned}
             sisteVirkedag={utkast.sisteVirkedag}
             kontonavn={kontonavn}
