@@ -138,6 +138,18 @@ describe("hentBanksaldoer", () => {
     expect(resultat.statuser[0].melding).toMatch(/ikke koblet til/);
   });
 
+  test("et token som ikke kan dekrypteres, gir feil i status i stedet for å stoppe jobben", async () => {
+    const { bank: b, kall } = bank({ svar: fornyelseMedNyttRefreshToken });
+    const { lager: l } = lager(tilkobling, koblinger);
+    l.hentTilkobling = async () => {
+      throw new Error("Unsupported state or unable to authenticate data");
+    };
+    const resultat = await hentBanksaldoer(b, l, naa);
+    expect(kall).toEqual([]);
+    expect(resultat.feil).toMatch(/BANK_TOKEN_KEY/);
+    expect(resultat.statuser).toHaveLength(2);
+  });
+
   test("uten tilkobling og uten bankkontoer gjøres ingenting", async () => {
     const { bank: b, kall } = bank({ svar: fornyelseMedNyttRefreshToken });
     const { lager: l } = lager(null);

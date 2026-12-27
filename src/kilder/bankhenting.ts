@@ -45,6 +45,7 @@ export type Bankhentingsresultat = {
 };
 
 const IKKE_KOBLET = "Banken er ikke koblet til. Koble til banken.";
+const ULESELIG = "Tilgangen til banken kan ikke leses. Er BANK_TOKEN_KEY byttet? Koble til banken på nytt.";
 const UTLOPT = "Tilgangen til banken er utløpt. Logg inn med BankID på nytt under Banken.";
 
 /** Resultatet når hele hentingen feilet: grunnen i kildestatus for hver bankkonto. */
@@ -59,8 +60,15 @@ export function bankhentingFeilet(kontoIder: readonly number[], melding: string)
  * En tilgang banken avviser, slettes, så siden Banken ber om ny innlogging.
  */
 export async function hentBanksaldoer(bank: Sparebank1, lager: Banklager, naa: Date): Promise<Bankhentingsresultat> {
-  const [tilkobling, koblinger] = await Promise.all([lager.hentTilkobling(), lager.hentKoblinger()]);
+  const koblinger = await lager.hentKoblinger();
   const kontoIder = koblinger.map((k) => k.kontoId);
+  let tilkobling: Banktilkobling | null;
+  try {
+    tilkobling = await lager.hentTilkobling();
+  } catch {
+    // Feil nøkkel eller endret innhold. Resten av den daglige jobben skal likevel kjøre.
+    return bankhentingFeilet(kontoIder, ULESELIG);
+  }
   const status = tilkoblingsstatus(tilkobling, naa);
   if (status.type === "ikke koblet" || !tilkobling) {
     return kontoIder.length === 0 ? { saldoer: [], statuser: [], feil: null } : bankhentingFeilet(kontoIder, IKKE_KOBLET);
