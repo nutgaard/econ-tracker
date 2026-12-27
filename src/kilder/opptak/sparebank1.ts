@@ -1,6 +1,7 @@
 // Opptatte svar fra SpareBank 1 «Personlig klient», med oppdiktede verdier.
-// Formen følger utviklerportalen. Rett den inn etter første ekte kall (ADR 0006),
-// uten personlige data.
+// Formen følger utviklerportalen: OAuth-veiledningen og Swagger-definisjonen
+// for Accounts v5 (AccountListDTO). Rett den inn etter første ekte kall
+// (ADR 0006), uten personlige data.
 
 /** Tokenveksling: autorisasjonskoden byttes mot tilgangstoken og refresh token. */
 export const tokensvar = {
@@ -13,7 +14,7 @@ export const tokensvar = {
   state: "tilstand-1",
 };
 
-/** Fornyelse der banken gir et nytt refresh token. */
+/** Fornyelse der banken gir et nytt refresh token, slik veiledningen viser. */
 export const fornyelseMedNyttRefreshToken = {
   access_token: "tilgang-2",
   token_type: "Bearer",
@@ -33,8 +34,17 @@ export const fornyelseUtenRefreshToken = {
 /** Ugyldig eller utløpt refresh token. */
 export const ugyldigGrant = { error: "invalid_grant", error_description: "Invalid refresh token" };
 
-/** Kontoene, med en brukskonto, en sparekonto, et kredittkort og en konto i euro. */
+const egenskaper = {
+  hasAccess: true,
+  isAksjesparekonto: false,
+  isBlocked: false,
+  isOwned: true,
+  isSavingsAccount: false,
+};
+
+/** Kontoene: en brukskonto, en sparekonto, et kredittkort og en konto i euro. */
 export const kontosvar = {
+  errors: [],
   accounts: [
     {
       key: "nokkel-brukskonto",
@@ -45,33 +55,51 @@ export const kontosvar = {
       balance: 12345.67,
       availableBalance: 12000,
       currencyCode: "NOK",
+      owner: { name: "Ola Nordmann", firstName: "Ola", lastName: "Nordmann", type: "personal" },
+      productType: "LOCDEPOSIT",
       type: "USER",
-      productType: "CURRENT",
+      productId: "0001",
+      descriptionCode: "0001",
+      accountProperties: egenskaper,
     },
     {
       key: "nokkel-sparekonto",
       accountNumber: "00000000002",
+      iban: "NO0000000000002",
       name: "Sparekonto",
-      balance: "50000.00",
+      balance: 50000,
+      availableBalance: 50000,
       currencyCode: "NOK",
-      type: "USER",
-      productType: "SAVINGS",
+      productType: "LOCDEPOSIT",
+      type: "SAVING",
+      accountProperties: { ...egenskaper, isSavingsAccount: true },
     },
     {
       key: "nokkel-kredittkort",
-      accountNumber: "00000000003",
-      name: "Kredittkort",
+      accountNumber: "K0000000003",
+      iban: "",
+      name: "1234 56** **** 7890",
+      description: "Eksempelkort",
       balance: -2500.5,
+      availableBalance: -2500.5,
       currencyCode: "NOK",
+      productType: "UNKNOWN",
       type: "CREDITCARD",
+      creditCardAccountID: "0000003",
+      creditCardCreditLimit: 20000,
+      accountProperties: egenskaper,
     },
     {
       key: "nokkel-euro",
       accountNumber: "00000000004",
+      iban: "NO0000000000004",
       name: "Valutakonto",
       balance: 100,
+      availableBalance: 100,
       currencyCode: "EUR",
+      productType: "CURDEPOSIT",
       type: "USER",
+      accountProperties: egenskaper,
     },
   ],
 };

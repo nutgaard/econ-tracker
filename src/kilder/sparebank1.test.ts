@@ -31,7 +31,7 @@ const skjema = (k: Kall) => Object.fromEntries(new URLSearchParams(String(k.init
 describe("autorisasjonsadresse", () => {
   test("sender eieren til bankens innlogging med klienten, banken og tilstanden", () => {
     const url = new URL(autorisasjonsadresse({ ...oppsett, finInst: "fid-eksempel" }, "tilstand-1"));
-    expect(url.origin + url.pathname).toBe("https://api-auth.sparebank1.no/oauth/authorize");
+    expect(url.origin + url.pathname).toBe("https://api.sparebank1.no/oauth/authorize");
     expect(Object.fromEntries(url.searchParams)).toEqual({
       client_id: "klient-id",
       state: "tilstand-1",
@@ -46,15 +46,16 @@ describe("vekslKode", () => {
   test("bytter autorisasjonskoden mot tokenene og regner ut når refresh tokenet går ut", async () => {
     const { kall, bank } = opptak(tokensvar);
     const naa = new Date("2026-12-27T10:00:00Z");
-    expect(await bank.vekslKode("kode-1", naa)).toEqual({
+    expect(await bank.vekslKode("kode-1", "tilstand-1", naa)).toEqual({
       accessToken: "tilgang-1",
       tilkobling: { refreshToken: "fornyelse-1", refreshTokenUtloper: new Date(naa.getTime() + 31_535_999_000) },
     });
-    expect(kall[0].url).toBe("https://api-auth.sparebank1.no/oauth/token");
+    expect(kall[0].url).toBe("https://api.sparebank1.no/oauth/token");
     expect(kall[0].init?.method).toBe("POST");
     expect(skjema(kall[0])).toEqual({
       grant_type: "authorization_code",
       code: "kode-1",
+      state: "tilstand-1",
       client_id: "klient-id",
       client_secret: "klient-hemmelighet",
       redirect_uri: "https://tracker.example.com/api/bank/callback",
@@ -63,7 +64,7 @@ describe("vekslKode", () => {
 
   test("en kode banken avviser, gir BanktilgangUgyldig", async () => {
     const { bank } = opptak(ugyldigGrant, 400);
-    await expect(bank.vekslKode("gammel", new Date())).rejects.toBeInstanceOf(BanktilgangUgyldig);
+    await expect(bank.vekslKode("gammel", "tilstand-1", new Date())).rejects.toBeInstanceOf(BanktilgangUgyldig);
   });
 });
 
@@ -109,14 +110,15 @@ describe("hentKonti", () => {
     expect(await bank.hentKonti("tilgang-2")).toEqual([
       { nokkel: "nokkel-brukskonto", navn: "Brukskonto", saldo: 12345.67, kredittkort: false },
       { nokkel: "nokkel-sparekonto", navn: "Sparekonto", saldo: 50000, kredittkort: false },
-      { nokkel: "nokkel-kredittkort", navn: "Kredittkort", saldo: -2500.5, kredittkort: true },
+      // Navnet på et kredittkort er det maskerte kortnummeret, så produktnavnet brukes.
+      { nokkel: "nokkel-kredittkort", navn: "Eksempelkort", saldo: -2500.5, kredittkort: true },
     ]);
     const url = new URL(kall[0].url);
     expect(url.origin + url.pathname).toBe("https://api.sparebank1.no/personal/banking/accounts");
     expect(url.searchParams.get("includeCreditCardAccounts")).toBe("true");
     const headers = new Headers(kall[0].init?.headers);
     expect(headers.get("authorization")).toBe("Bearer tilgang-2");
-    expect(headers.get("accept")).toContain("application/vnd.sparebank1.v1+json");
+    expect(headers.get("accept")).toContain("application/vnd.sparebank1.v5+json");
   });
 
   test("et avvist tilgangstoken gir BanktilgangUgyldig", async () => {

@@ -20,8 +20,13 @@ export type Banklager = {
  * i banken hentes med en gang. Feiler det, er koblingen likevel gjort, og den
  * daglige jobben henter dem. Gir grunnen da, ellers null.
  */
-export async function kobleTilBanken(kode: string, bank: Sparebank1, lager: Banklager, naa: Date): Promise<string | null> {
-  const { accessToken, tilkobling } = await bank.vekslKode(kode, naa);
+export async function kobleTilBanken(
+  { kode, tilstand }: { kode: string; tilstand: string },
+  bank: Sparebank1,
+  lager: Banklager,
+  naa: Date,
+): Promise<string | null> {
+  const { accessToken, tilkobling } = await bank.vekslKode(kode, tilstand, naa);
   if (tilkobling === null) throw new Error("Banken ga ikke et refresh token");
   await lager.lagreTilkobling(tilkobling);
   try {

@@ -25,7 +25,7 @@ async function koble(request: Request): Promise<Bankfeilkode | null> {
   const adapter = bankadapter(henterMedTidsavbrudd, process.env);
   if (adapter.type === "feil") return "oppsett";
   try {
-    const kontofeil = await kobleTilBanken(lest.kode, adapter.bank, banklager(adapter.nokkel), new Date());
+    const kontofeil = await kobleTilBanken(lest, adapter.bank, banklager(adapter.nokkel), new Date());
     // Koblingen er gjort. Kontoene kommer med den daglige jobben.
     if (kontofeil) console.error(`Kontoene i banken kunne ikke hentes etter koblingen: ${kontofeil}`);
     return null;

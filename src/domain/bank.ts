@@ -94,7 +94,7 @@ export function banksaldoer(
   return koblinger.reduce<{ saldoer: SaldoForUtregning[]; feil: Bankfeil[] }>(
     (samlet, { kontoId, nokkel, kategori }) => {
       const konto = konti.find((k) => k.nokkel === nokkel);
-      if (!konto) return { ...samlet, feil: [...samlet.feil, { kontoId, melding: "Kontoen finnes ikke lenger i banken" }] };
+      if (!konto) return { ...samlet, feil: [...samlet.feil, { kontoId, melding: "Banken oppga ikke kontoen ved siste henting" }] };
       const belop = erGjeld(kategori) ? -konto.saldo : konto.saldo;
       return { ...samlet, saldoer: [...samlet.saldoer, { kontoId, belop, kilde: "hentet" }] };
     },
@@ -119,7 +119,7 @@ export function bankstatuser(kontoIder: readonly number[], feil: readonly Bankfe
 export const BANKFEIL = ["oppsett", "avbrutt", "tilstand", "veksling"] as const;
 export type Bankfeilkode = (typeof BANKFEIL)[number];
 
-export type LestCallback = { type: "ok"; kode: string } | { type: "feil"; feil: Bankfeilkode };
+export type LestCallback = { type: "ok"; kode: string; tilstand: string } | { type: "feil"; feil: Bankfeilkode };
 
 /**
  * Parametrene banken sender tilbake etter innloggingen. Tilstanden må være den
@@ -132,7 +132,7 @@ export function lesCallback(
 ): LestCallback {
   if (!forventetTilstand || parametre.state !== forventetTilstand) return { type: "feil", feil: "tilstand" };
   if (parametre.error || !parametre.code) return { type: "feil", feil: "avbrutt" };
-  return { type: "ok", kode: parametre.code };
+  return { type: "ok", kode: parametre.code, tilstand: forventetTilstand };
 }
 
 export function lesBankfeil(verdi: unknown): Bankfeilkode | null {

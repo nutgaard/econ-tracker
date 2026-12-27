@@ -114,16 +114,16 @@ describe("banksaldoer", () => {
         { kontoId: 1, belop: 1000.5, kilde: "hentet" },
         { kontoId: 3, belop: 250, kilde: "hentet" },
       ],
-      feil: [{ kontoId: 4, melding: "Kontoen finnes ikke lenger i banken" }],
+      feil: [{ kontoId: 4, melding: "Banken oppga ikke kontoen ved siste henting" }],
     });
   });
 });
 
 describe("bankstatuser", () => {
   test("en status per knyttet konto: grunnen om den feilet, ellers null", () => {
-    expect(bankstatuser([1, 4], [{ kontoId: 4, melding: "Kontoen finnes ikke lenger i banken" }])).toEqual([
+    expect(bankstatuser([1, 4], [{ kontoId: 4, melding: "Banken oppga ikke kontoen ved siste henting" }])).toEqual([
       { maal: { kontoId: 1 }, kilde: "SpareBank 1", lenke: "/bank", melding: null },
-      { maal: { kontoId: 4 }, kilde: "SpareBank 1", lenke: "/bank", melding: "Kontoen finnes ikke lenger i banken" },
+      { maal: { kontoId: 4 }, kilde: "SpareBank 1", lenke: "/bank", melding: "Banken oppga ikke kontoen ved siste henting" },
     ]);
   });
 
@@ -139,7 +139,7 @@ describe("lesCallback", () => {
   const tilstand = "tilstand-1";
 
   test("gir koden når tilstanden stemmer med den som ble sendt til banken", () => {
-    expect(lesCallback({ code: "kode-1", state: tilstand, error: null }, tilstand)).toEqual({ type: "ok", kode: "kode-1" });
+    expect(lesCallback({ code: "kode-1", state: tilstand, error: null }, tilstand)).toEqual({ type: "ok", kode: "kode-1", tilstand });
   });
 
   test("en feil fra banken betyr at innloggingen ble avbrutt", () => {

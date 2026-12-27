@@ -3,10 +3,12 @@
 // feilmelding herfra inneholder et token eller svaret fra banken.
 import type { Henter } from "./kursadapter";
 
-const AUTORISERING_URL = "https://api-auth.sparebank1.no/oauth/authorize";
-const TOKEN_URL = "https://api-auth.sparebank1.no/oauth/token";
+// Adressene og formatet følger utviklerportalen (OAuth-veiledningen og Accounts v5).
+const AUTORISERING_URL = "https://api.sparebank1.no/oauth/authorize";
+const TOKEN_URL = "https://api.sparebank1.no/oauth/token";
+// Kredittkort er ikke med uten at det bes om. Kan de ikke hentes, utelates de uten feil.
 const KONTO_URL = "https://api.sparebank1.no/personal/banking/accounts?includeCreditCardAccounts=true";
-const MEDIETYPE = "application/vnd.sparebank1.v1+json; charset=utf-8";
+const MEDIETYPE = "application/vnd.sparebank1.v5+json; charset=utf-8";
 
 /** Når banken ikke oppgir levetiden: 365 dager, ifølge utviklerportalen. */
 const STANDARD_LEVETID_S = 365 * 24 * 60 * 60;
@@ -78,7 +80,16 @@ function lesTokener(json: unknown, naa: Date): Banktokener {
   };
 }
 
-type Kontosvar = { key?: unknown; name?: unknown; balance?: unknown; currencyCode?: unknown; type?: unknown };
+type Kontosvar = {
+  key?: unknown;
+  name?: unknown;
+  description?: unknown;
+  balance?: unknown;
+  currencyCode?: unknown;
+  type?: unknown;
+};
+
+const tekst = (verdi: unknown) => (typeof verdi === "string" && verdi.trim() ? verdi : null);
 
 /** Kontoene i NOK. Andre valutaer hoppes over, saldoen der kan ikke legges sammen med resten. */
 export function lesKonti(json: unknown): Bankkonto[] {
@@ -87,14 +98,10 @@ export function lesKonti(json: unknown): Bankkonto[] {
   return (konti as Kontosvar[]).flatMap((k) => {
     const saldo = Number(k.balance);
     if (typeof k.key !== "string" || k.currencyCode !== "NOK" || !Number.isFinite(saldo)) return [];
-    return [
-      {
-        nokkel: k.key,
-        navn: typeof k.name === "string" ? k.name : k.key,
-        saldo,
-        kredittkort: typeof k.type === "string" && k.type.toUpperCase() === "CREDITCARD",
-      },
-    ];
+    const kredittkort = k.type === "CREDITCARD";
+    // For et kredittkort er navnet det maskerte kortnummeret og beskrivelsen produktnavnet.
+    const navn = (kredittkort ? tekst(k.description) : null) ?? tekst(k.name) ?? k.key;
+    return [{ nokkel: k.key, navn, saldo, kredittkort }];
   });
 }
 
@@ -112,8 +119,8 @@ export function sparebank1({ clientId, clientSecret, redirectUri }: Sparebank1Op
 
   return {
     /** Bytter autorisasjonskoden fra callbacken mot tokenene. Koden gjelder i to minutter. */
-    async vekslKode(kode: string, naa: Date): Promise<Banktokener> {
-      return token({ grant_type: "authorization_code", code: kode, redirect_uri: redirectUri }, naa);
+    async vekslKode(kode: string, tilstand: string, naa: Date): Promise<Banktokener> {
+      return token({ grant_type: "authorization_code", code: kode, state: tilstand, redirect_uri: redirectUri }, naa);
     },
 
     /** Et nytt tilgangstoken (10 minutter), og et nytt refresh token om banken roterer det. */

@@ -52,7 +52,7 @@ describe("kobleTilBanken", () => {
   test("lagrer refresh tokenet med utløpet og kontoene i banken", async () => {
     const { bank: b } = bank({ svar: tokensvar });
     const { lager: l, lagret } = lager(null);
-    expect(await kobleTilBanken("kode-1", b, l, naa)).toBeNull();
+    expect(await kobleTilBanken({ kode: "kode-1", tilstand: "tilstand-1" }, b, l, naa)).toBeNull();
     expect(lagret.tilkoblinger).toEqual([
       { refreshToken: "fornyelse-1", refreshTokenUtloper: new Date(naa.getTime() + 31_535_999_000) },
     ]);
@@ -66,14 +66,14 @@ describe("kobleTilBanken", () => {
   test("en feil når kontoene hentes, gir grunnen, men koblingen er lagret", async () => {
     const { bank: b } = bank({ svar: tokensvar }, { svar: {}, status: 429 });
     const { lager: l, lagret } = lager(null);
-    expect(await kobleTilBanken("kode-1", b, l, naa)).toMatch(/429/);
+    expect(await kobleTilBanken({ kode: "kode-1", tilstand: "tilstand-1" }, b, l, naa)).toMatch(/429/);
     expect(lagret.tilkoblinger).toHaveLength(1);
   });
 
   test("kaster når banken ikke ga et refresh token", async () => {
     const { bank: b } = bank({ svar: fornyelseUtenRefreshToken });
     const { lager: l, lagret } = lager(null);
-    await expect(kobleTilBanken("kode-1", b, l, naa)).rejects.toThrow(/refresh token/);
+    await expect(kobleTilBanken({ kode: "kode-1", tilstand: "tilstand-1" }, b, l, naa)).rejects.toThrow(/refresh token/);
     expect(lagret.tilkoblinger).toEqual([]);
   });
 });
