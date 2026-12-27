@@ -48,8 +48,7 @@ describe("vekslKode", () => {
     const naa = new Date("2026-12-27T10:00:00Z");
     expect(await bank.vekslKode("kode-1", naa)).toEqual({
       accessToken: "tilgang-1",
-      refreshToken: "fornyelse-1",
-      refreshTokenUtloper: new Date(naa.getTime() + 31_535_999_000),
+      tilkobling: { refreshToken: "fornyelse-1", refreshTokenUtloper: new Date(naa.getTime() + 31_535_999_000) },
     });
     expect(kall[0].url).toBe("https://api-auth.sparebank1.no/oauth/token");
     expect(kall[0].init?.method).toBe("POST");
@@ -75,9 +74,8 @@ describe("fornyToken", () => {
     const { kall, bank } = opptak(fornyelseMedNyttRefreshToken);
     expect(await bank.fornyToken("fornyelse-1", naa)).toEqual({
       accessToken: "tilgang-2",
-      refreshToken: "fornyelse-2",
       // Det absolutte utløpet er tidligst, og det er det som gjelder.
-      refreshTokenUtloper: new Date(naa.getTime() + 31_000_000_000),
+      tilkobling: { refreshToken: "fornyelse-2", refreshTokenUtloper: new Date(naa.getTime() + 31_000_000_000) },
     });
     expect(skjema(kall[0])).toEqual({
       grant_type: "refresh_token",
@@ -89,7 +87,7 @@ describe("fornyToken", () => {
 
   test("uten nytt refresh token gir den bare tilgangstokenet", async () => {
     const { bank } = opptak(fornyelseUtenRefreshToken);
-    expect(await bank.fornyToken("fornyelse-1", naa)).toEqual({ accessToken: "tilgang-3", refreshToken: null });
+    expect(await bank.fornyToken("fornyelse-1", naa)).toEqual({ accessToken: "tilgang-3", tilkobling: null });
   });
 
   test("et ugyldig eller utløpt refresh token gir BanktilgangUgyldig", async () => {

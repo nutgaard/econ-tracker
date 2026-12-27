@@ -1,5 +1,5 @@
-import { erGjeld, type Kategori } from "@/domain/konto";
-import type { Naastatus } from "@/domain/naastatus";
+import type { Kategori } from "@/domain/konto";
+import { hentedeSaldoer, type Naastatus } from "@/domain/naastatus";
 import { Amount } from "@/ui/Amount";
 import { Card } from "@/ui/Card";
 import { Delta } from "@/ui/Delta";
@@ -18,10 +18,7 @@ type Props = {
 /** Nettoformue akkurat nå ved siden av siste månedsavslutning, og saldoene som er hentet fra banken. */
 export function Naastatuskort({ naastatus, kontoer, sisteMaaned }: Props) {
   const { dato, nettoformue, endring } = naastatus;
-  const hentede = naastatus.saldoer.flatMap((s) => {
-    const konto = kontoer.find((k) => k.id === s.kontoId);
-    return s.kilde === "hentet" && konto ? [{ konto, belop: s.belop }] : [];
-  });
+
   return (
     <Card
       title="Nåstatus"
@@ -45,13 +42,13 @@ export function Naastatuskort({ naastatus, kontoer, sisteMaaned }: Props) {
               <Td />
             </Tr>
           )}
-          {hentede.map(({ konto, belop }) => (
-            <Tr key={konto.id}>
+          {hentedeSaldoer(naastatus, kontoer).map(({ kontoId, navn, belop }) => (
+            <Tr key={kontoId}>
               <Td>
-                {konto.navn} <SourceBadge source="hentet" />
+                {navn} <SourceBadge source="hentet" />
               </Td>
               <Td num>
-                <Amount value={erGjeld(konto.kategori) ? -belop : belop} />
+                <Amount value={belop} />
               </Td>
               <Td />
             </Tr>

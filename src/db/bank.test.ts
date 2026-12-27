@@ -53,6 +53,19 @@ describe("bank i databasen", () => {
     expect(etter.kontotype).toBe("bank");
   });
 
+  test("kredittkortet knyttes ikke til en konto som ikke er gjeld", async () => {
+    await lager.lagreBankkontoer([kredittkort]);
+    const [k] = await db.insert(konto).values({ navn: "Brukskonto", kategori: "bankinnskudd" }).returning();
+    await knyttBankkonto("kort", k.id);
+    expect(await lager.hentKoblinger()).toEqual([]);
+  });
+
+  test("slett fjerner tilkoblingen", async () => {
+    await lager.lagreTilkobling({ refreshToken: "t", refreshTokenUtloper: new Date("2027-01-01T00:00:00Z") });
+    await lager.slettTilkobling();
+    expect(await hentTilkoblingsutlop()).toBeNull();
+  });
+
   test("en konto som ikke er manuell, knyttes ikke", async () => {
     await lager.lagreBankkontoer([brukskonto]);
     const [k] = await db

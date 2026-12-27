@@ -14,10 +14,11 @@ const STANDARD_LEVETID_S = 365 * 24 * 60 * 60;
 /** Klienten registrert hos banken. Adressen må være nøyaktig den som er registrert. */
 export type Sparebank1Oppsett = { clientId: string; clientSecret: string; redirectUri: string };
 
-/** Tokenene fra en veksling eller fornyelse. Refresh tokenet er null når banken ikke ga et nytt. */
-export type Banktokener =
-  | { accessToken: string; refreshToken: string; refreshTokenUtloper: Date }
-  | { accessToken: string; refreshToken: null };
+/** Refresh tokenet i klartekst og når det går ut. Krypteres før det lagres. */
+export type Banktilkobling = { refreshToken: string; refreshTokenUtloper: Date };
+
+/** Tokenene fra en veksling eller fornyelse. Tilkoblingen er null når banken ikke ga et nytt refresh token. */
+export type Banktokener = { accessToken: string; tilkobling: Banktilkobling | null };
 
 /** En konto slik banken oppgir den. Saldoen er i NOK, og gjeld er negativ. */
 export type Bankkonto = { nokkel: string; navn: string; saldo: number; kredittkort: boolean };
@@ -70,8 +71,11 @@ function utloper(svar: Tokensvar, naa: Date): Date {
 function lesTokener(json: unknown, naa: Date): Banktokener {
   const svar = json as Tokensvar;
   if (typeof svar.access_token !== "string") throw new Error("Svaret fra banken mangler tilgangstoken");
-  if (typeof svar.refresh_token !== "string") return { accessToken: svar.access_token, refreshToken: null };
-  return { accessToken: svar.access_token, refreshToken: svar.refresh_token, refreshTokenUtloper: utloper(svar, naa) };
+  if (typeof svar.refresh_token !== "string") return { accessToken: svar.access_token, tilkobling: null };
+  return {
+    accessToken: svar.access_token,
+    tilkobling: { refreshToken: svar.refresh_token, refreshTokenUtloper: utloper(svar, naa) },
+  };
 }
 
 type Kontosvar = { key?: unknown; name?: unknown; balance?: unknown; currencyCode?: unknown; type?: unknown };

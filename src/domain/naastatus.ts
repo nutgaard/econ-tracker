@@ -58,3 +58,17 @@ export function naastatus({ kontoer, avslutning, saldoer }: NaastatusInput): Naa
     endring: avslutning ? Math.round((formue - nettoformue(kontoer, avslutning.saldoer)) * 100) / 100 : null,
   };
 }
+
+/** En saldo i nåstatus hentet fra banken, med gjeld som negativt beløp slik den vises. */
+export type HentetNaastatussaldo = { kontoId: number; navn: string; belop: number };
+
+/** Saldoene i nåstatus som er hentet fra banken, i kontorekkefølgen. */
+export function hentedeSaldoer(
+  { saldoer }: Naastatus,
+  kontoer: readonly { id: number; navn: string; kategori: Kategori }[],
+): HentetNaastatussaldo[] {
+  return kontoer.flatMap((k) => {
+    const saldo = saldoer.find((s) => s.kontoId === k.id && s.kilde === "hentet");
+    return saldo ? [{ kontoId: k.id, navn: k.navn, belop: erGjeld(k.kategori) ? -saldo.belop : saldo.belop }] : [];
+  });
+}

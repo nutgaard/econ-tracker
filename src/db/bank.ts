@@ -1,8 +1,8 @@
 import "server-only";
 import { and, asc, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { kategoriForBankkonto, type Bankkobling } from "@/domain/bank";
-import type { Banklager, Banktilkobling } from "@/kilder/bankhenting";
-import type { Bankkonto } from "@/kilder/sparebank1";
+import type { Banklager } from "@/kilder/bankhenting";
+import type { Bankkonto, Banktilkobling } from "@/kilder/sparebank1";
 import { dekrypter, krypter, type Nokkel } from "@/lib/kryptering";
 import { db } from ".";
 import { bankkonto, banktilkobling, konto } from "./schema";
@@ -56,6 +56,9 @@ export function banklager(nokkel: Nokkel): Banklager {
   return {
     hentTilkobling: () => hentTilkobling(nokkel),
     lagreTilkobling: (t) => lagreTilkobling(t, nokkel),
+    slettTilkobling: async () => {
+      await db().delete(banktilkobling);
+    },
     lagreBankkontoer,
     hentKoblinger: hentBankkoblinger,
   };
@@ -66,14 +69,18 @@ export async function hentBankkontoer(): Promise<LagretBankkonto[]> {
 }
 
 /**
- * Knytter kontoen i banken til en manuell konto, som får kontotypen bank. Én
- * setning, så begge endres eller ingen. Gjør ingenting om en av dem er knyttet fra før.
+ * Knytter kontoen i banken til en åpen, manuell konto med samme kategori (se
+ * knyttevalg), som får kontotypen bank. Én setning, så begge endres eller
+ * ingen. Gjør ingenting om en av dem er knyttet fra før.
  */
 export async function knyttBankkonto(nokkel: string, kontoId: number): Promise<void> {
+  const [bank] = await db().select().from(bankkonto).where(eq(bankkonto.nokkel, nokkel));
+  if (!bank) return;
   await db().execute(sql`
     with k as (
       update ${konto} set kontotype = 'bank'
-      where id = ${kontoId} and kontotype = 'manuell'
+      where id = ${kontoId} and kontotype = 'manuell' and avsluttet is null
+        and kategori = ${kategoriForBankkonto(bank)}
         and not exists (select 1 from ${bankkonto} where konto_id = ${kontoId})
       returning id
     )

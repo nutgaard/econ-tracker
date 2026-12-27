@@ -8,7 +8,7 @@ import { requireUser } from "@/auth/current-user";
 import { knyttBankkonto, kobleFraBankkonto, opprettKontoFraBankkonto } from "@/db/bank";
 import { bankadapter } from "@/kilder";
 import { autorisasjonsadresse } from "@/kilder/sparebank1";
-import { TILSTANDSKAPSEL } from "../../api/bank/tilstand";
+import { TILSTANDSKAPSEL } from "@/app/api/bank/tilstand";
 
 /**
  * Sender eieren til bankens BankID-innlogging. Oppsettet sjekkes først, fordi

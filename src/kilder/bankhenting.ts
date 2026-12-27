@@ -3,57 +3,75 @@
 import { bankstatuser, banksaldoer, tilkoblingsstatus, type Bankkobling } from "@/domain/bank";
 import { feilmelding, type Kildestatus } from "@/domain/kurshenting";
 import type { SaldoForUtregning } from "@/domain/utregning";
-import type { Bankkonto, Sparebank1 } from "./sparebank1";
-
-/** Refresh tokenet i klartekst. Krypteres av lageret. */
-export type Banktilkobling = { refreshToken: string; refreshTokenUtloper: Date };
+import { BanktilgangUgyldig, type Bankkonto, type Banktilkobling, type Sparebank1 } from "./sparebank1";
 
 export type Banklager = {
   hentTilkobling(): Promise<Banktilkobling | null>;
   lagreTilkobling(tilkobling: Banktilkobling): Promise<void>;
+  /** Fjerner en tilgang banken ikke lenger godtar, så siden Banken viser at den må kobles til på nytt. */
+  slettTilkobling(): Promise<void>;
   /** Kontoene banken oppga, så de kan knyttes til kontoer i appen. */
   lagreBankkontoer(konti: Bankkonto[]): Promise<void>;
   hentKoblinger(): Promise<Bankkobling[]>;
 };
 
-/** Bytter koden fra callbacken mot tokenene, lagrer refresh tokenet og kontoene i banken. */
-export async function kobleTilBanken(kode: string, bank: Sparebank1, lager: Banklager, naa: Date): Promise<void> {
-  const tokener = await bank.vekslKode(kode, naa);
-  if (tokener.refreshToken === null) throw new Error("Banken ga ikke et refresh token");
-  await lager.lagreTilkobling({ refreshToken: tokener.refreshToken, refreshTokenUtloper: tokener.refreshTokenUtloper });
-  await lager.lagreBankkontoer(await bank.hentKonti(tokener.accessToken));
+/**
+ * Bytter koden fra callbacken mot tokenene og lagrer refresh tokenet. Kontoene
+ * i banken hentes med en gang. Feiler det, er koblingen likevel gjort, og den
+ * daglige jobben henter dem. Gir grunnen da, ellers null.
+ */
+export async function kobleTilBanken(kode: string, bank: Sparebank1, lager: Banklager, naa: Date): Promise<string | null> {
+  const { accessToken, tilkobling } = await bank.vekslKode(kode, naa);
+  if (tilkobling === null) throw new Error("Banken ga ikke et refresh token");
+  await lager.lagreTilkobling(tilkobling);
+  try {
+    await lager.lagreBankkontoer(await bank.hentKonti(accessToken));
+    return null;
+  } catch (grunn) {
+    return feilmelding(grunn);
+  }
 }
 
-export type Bankhentingsresultat = { saldoer: SaldoForUtregning[]; statuser: Kildestatus[] };
+export type Bankhentingsresultat = {
+  saldoer: SaldoForUtregning[];
+  statuser: Kildestatus[];
+  /** Grunnen når hele hentingen feilet, også når ingen konto er knyttet ennå. */
+  feil: string | null;
+};
 
 const IKKE_KOBLET = "Banken er ikke koblet til. Koble til banken.";
 const UTLOPT = "Tilgangen til banken er utløpt. Logg inn med BankID på nytt under Banken.";
+
+/** Resultatet når hele hentingen feilet: grunnen i kildestatus for hver bankkonto. */
+export function bankhentingFeilet(kontoIder: readonly number[], melding: string): Bankhentingsresultat {
+  return { saldoer: [], statuser: bankstatuser(kontoIder, melding), feil: melding };
+}
 
 /**
  * Fornyer tilgangstokenet, lagrer et nytt refresh token om banken gir et, og
  * henter saldoene for de knyttede kontoene. Alt som går galt, havner i
  * kildestatus for hver bankkonto, så feilen synes i guiden og ikke blir stille.
+ * En tilgang banken avviser, slettes, så siden Banken ber om ny innlogging.
  */
 export async function hentBanksaldoer(bank: Sparebank1, lager: Banklager, naa: Date): Promise<Bankhentingsresultat> {
   const [tilkobling, koblinger] = await Promise.all([lager.hentTilkobling(), lager.hentKoblinger()]);
   const kontoIder = koblinger.map((k) => k.kontoId);
-  const feilet = (melding: string): Bankhentingsresultat => ({ saldoer: [], statuser: bankstatuser(kontoIder, melding) });
-
   const status = tilkoblingsstatus(tilkobling, naa);
-  if (status.type === "ikke koblet" || !tilkobling) return feilet(IKKE_KOBLET);
-  if (status.type === "utløpt") return feilet(UTLOPT);
+  if (status.type === "ikke koblet" || !tilkobling) {
+    return kontoIder.length === 0 ? { saldoer: [], statuser: [], feil: null } : bankhentingFeilet(kontoIder, IKKE_KOBLET);
+  }
+  if (status.type === "utløpt") return bankhentingFeilet(kontoIder, UTLOPT);
 
   try {
     const tokener = await bank.fornyToken(tilkobling.refreshToken, naa);
     // Lagres før noe annet, så et rotert token ikke går tapt om resten feiler.
-    if (tokener.refreshToken !== null) {
-      await lager.lagreTilkobling({ refreshToken: tokener.refreshToken, refreshTokenUtloper: tokener.refreshTokenUtloper });
-    }
+    if (tokener.tilkobling) await lager.lagreTilkobling(tokener.tilkobling);
     const konti = await bank.hentKonti(tokener.accessToken);
     await lager.lagreBankkontoer(konti);
     const { saldoer, feil } = banksaldoer(koblinger, konti);
-    return { saldoer, statuser: bankstatuser(kontoIder, feil) };
+    return { saldoer, statuser: bankstatuser(kontoIder, feil), feil: null };
   } catch (grunn) {
-    return feilet(feilmelding(grunn));
+    if (grunn instanceof BanktilgangUgyldig) await lager.slettTilkobling();
+    return bankhentingFeilet(kontoIder, feilmelding(grunn));
   }
 }

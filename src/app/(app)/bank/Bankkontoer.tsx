@@ -1,6 +1,6 @@
 import type { LagretBankkonto } from "@/db/bank";
 import type { Konto } from "@/db/kontoer";
-import { knyttevalg } from "@/domain/bank";
+import { kategoriForBankkonto, knyttevalg } from "@/domain/bank";
 import { KATEGORINAVN } from "@/domain/konto";
 import { ActionButton } from "@/ui/ActionButton";
 import { Button } from "@/ui/Button";
@@ -38,12 +38,11 @@ type RadProps = KnyttProps & { melding: string | null };
 
 function Bankkontorad({ bankkonto, kontoer, melding }: RadProps) {
   const knyttet = kontoer.find((k) => k.id === bankkonto.kontoId);
-  const kategori = bankkonto.kredittkort ? "gjeld" : "bankinnskudd";
   return (
     <Tr>
       <Td strong>
         {bankkonto.navn}
-        <Muted small>{bankkonto.kredittkort ? "Kredittkort" : "Konto"} · {KATEGORINAVN[kategori]}</Muted>
+        <Muted small>{bankkonto.kredittkort ? "Kredittkort" : "Konto"} · {KATEGORINAVN[kategoriForBankkonto(bankkonto)]}</Muted>
       </Td>
       <Td>
         {knyttet ? knyttet.navn : <Knytt bankkonto={bankkonto} kontoer={kontoer} />}

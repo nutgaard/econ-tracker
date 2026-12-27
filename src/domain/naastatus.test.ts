@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { naastatus } from "./naastatus";
+import { hentedeSaldoer, naastatus } from "./naastatus";
 
 const kontoer = [
   { id: 1, kategori: "bankinnskudd" as const, avsluttet: null },
@@ -54,5 +54,29 @@ describe("naastatus", () => {
 
   test("uten noen saldoer finnes det ingen nåstatus", () => {
     expect(naastatus({ kontoer, avslutning: null, saldoer: [] })).toBeNull();
+  });
+});
+
+describe("hentedeSaldoer", () => {
+  test("bare saldoene hentet fra banken, og gjeld som negativt beløp", () => {
+    const kontoer = [
+      { id: 1, navn: "Brukskonto", kategori: "bankinnskudd" as const },
+      { id: 2, navn: "Kredittkort", kategori: "gjeld" as const },
+      { id: 3, navn: "Sparekonto", kategori: "bankinnskudd" as const },
+    ];
+    const naa = {
+      dato: "2026-12-27",
+      nettoformue: 0,
+      endring: null,
+      saldoer: [
+        { kontoId: 2, belop: 250, kilde: "hentet" as const },
+        { kontoId: 1, belop: 1000, kilde: "hentet" as const },
+        { kontoId: 3, belop: 500, kilde: "manuell" as const },
+      ],
+    };
+    expect(hentedeSaldoer(naa, kontoer)).toEqual([
+      { kontoId: 1, navn: "Brukskonto", belop: 1000 },
+      { kontoId: 2, navn: "Kredittkort", belop: -250 },
+    ]);
   });
 });

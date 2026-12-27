@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { Bankkobling } from "@/domain/bank";
-import { hentBanksaldoer, kobleTilBanken, type Banklager, type Banktilkobling } from "./bankhenting";
+import { hentBanksaldoer, kobleTilBanken, type Banklager } from "./bankhenting";
 import {
   fornyelseMedNyttRefreshToken,
   fornyelseUtenRefreshToken,
@@ -8,7 +8,7 @@ import {
   tokensvar,
   ugyldigGrant,
 } from "./opptak/sparebank1";
-import { sparebank1, type Bankkonto } from "./sparebank1";
+import { sparebank1, type Bankkonto, type Banktilkobling } from "./sparebank1";
 
 const naa = new Date("2026-12-27T05:00:00Z");
 const oppsett = { clientId: "id", clientSecret: "hemmelighet", redirectUri: "https://tracker.example.com/api/bank/callback" };
@@ -25,11 +25,14 @@ function bank(token: { svar: unknown; status?: number }, konti: { svar: unknown;
 }
 
 function lager(tilkobling: Banktilkobling | null, koblinger: Bankkobling[] = []) {
-  const lagret: { tilkoblinger: Banktilkobling[]; bankkontoer: Bankkonto[][] } = { tilkoblinger: [], bankkontoer: [] };
+  const lagret = { tilkoblinger: [] as Banktilkobling[], bankkontoer: [] as Bankkonto[][], slettet: false };
   const l: Banklager = {
     hentTilkobling: async () => tilkobling,
     lagreTilkobling: async (t) => {
       lagret.tilkoblinger.push(t);
+    },
+    slettTilkobling: async () => {
+      lagret.slettet = true;
     },
     lagreBankkontoer: async (k) => {
       lagret.bankkontoer.push(k);
@@ -49,7 +52,7 @@ describe("kobleTilBanken", () => {
   test("lagrer refresh tokenet med utløpet og kontoene i banken", async () => {
     const { bank: b } = bank({ svar: tokensvar });
     const { lager: l, lagret } = lager(null);
-    await kobleTilBanken("kode-1", b, l, naa);
+    expect(await kobleTilBanken("kode-1", b, l, naa)).toBeNull();
     expect(lagret.tilkoblinger).toEqual([
       { refreshToken: "fornyelse-1", refreshTokenUtloper: new Date(naa.getTime() + 31_535_999_000) },
     ]);
@@ -58,6 +61,13 @@ describe("kobleTilBanken", () => {
       "nokkel-sparekonto",
       "nokkel-kredittkort",
     ]);
+  });
+
+  test("en feil når kontoene hentes, gir grunnen, men koblingen er lagret", async () => {
+    const { bank: b } = bank({ svar: tokensvar }, { svar: {}, status: 429 });
+    const { lager: l, lagret } = lager(null);
+    expect(await kobleTilBanken("kode-1", b, l, naa)).toMatch(/429/);
+    expect(lagret.tilkoblinger).toHaveLength(1);
   });
 
   test("kaster når banken ikke ga et refresh token", async () => {
@@ -92,15 +102,24 @@ describe("hentBanksaldoer", () => {
     expect(resultat.saldoer).toHaveLength(2);
   });
 
-  test("et ugyldig token gir en tydelig feil i status for hver bankkonto", async () => {
+  test("et ugyldig token gir en tydelig feil i status for hver bankkonto, og tilgangen slettes", async () => {
     const { bank: b } = bank({ svar: ugyldigGrant, status: 400 });
-    const { lager: l } = lager(tilkobling, koblinger);
+    const { lager: l, lagret } = lager(tilkobling, koblinger);
     const resultat = await hentBanksaldoer(b, l, naa);
     expect(resultat.saldoer).toEqual([]);
     expect(resultat.statuser.map((s) => s.melding)).toEqual([
       "Banken godtar ikke tilgangen. Koble til banken på nytt.",
       "Banken godtar ikke tilgangen. Koble til banken på nytt.",
     ]);
+    expect(lagret.slettet).toBe(true);
+  });
+
+  test("et ugyldig token uten knyttede kontoer gir likevel en feil", async () => {
+    const { bank: b } = bank({ svar: ugyldigGrant, status: 400 });
+    const { lager: l } = lager(tilkobling);
+    const resultat = await hentBanksaldoer(b, l, naa);
+    expect(resultat.statuser).toEqual([]);
+    expect(resultat.feil).toMatch(/Koble til banken på nytt/);
   });
 
   test("et utløpt refresh token gir feil uten å kalle banken", async () => {
@@ -122,7 +141,7 @@ describe("hentBanksaldoer", () => {
   test("uten tilkobling og uten bankkontoer gjøres ingenting", async () => {
     const { bank: b, kall } = bank({ svar: fornyelseMedNyttRefreshToken });
     const { lager: l } = lager(null);
-    expect(await hentBanksaldoer(b, l, naa)).toEqual({ saldoer: [], statuser: [] });
+    expect(await hentBanksaldoer(b, l, naa)).toEqual({ saldoer: [], statuser: [], feil: null });
     expect(kall).toEqual([]);
   });
 
@@ -131,6 +150,7 @@ describe("hentBanksaldoer", () => {
     const { lager: l, lagret } = lager(tilkobling, koblinger);
     const resultat = await hentBanksaldoer(b, l, naa);
     expect(lagret.tilkoblinger).toHaveLength(1);
+    expect(lagret.slettet).toBe(false);
     expect(resultat.statuser[0].melding).toBe("Banken svarte 503");
   });
 });

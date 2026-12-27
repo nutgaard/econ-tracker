@@ -4,14 +4,11 @@ import { requireUser } from "@/auth/current-user";
 import { banklager } from "@/db/bank";
 import { lesCallback, type Bankfeilkode } from "@/domain/bank";
 import { feilmelding } from "@/domain/kurshenting";
-import { bankadapter } from "@/kilder";
+import { bankadapter, henterMedTidsavbrudd } from "@/kilder";
 import { kobleTilBanken } from "@/kilder/bankhenting";
 import { TILSTANDSKAPSEL } from "../tilstand";
 
 export const dynamic = "force-dynamic";
-
-const henter = (url: string, init?: RequestInit) =>
-  fetch(url, { ...init, cache: "no-store", signal: AbortSignal.timeout(15_000) });
 
 async function koble(request: Request): Promise<Bankfeilkode | null> {
   const kapsler = await cookies();
@@ -25,10 +22,12 @@ async function koble(request: Request): Promise<Bankfeilkode | null> {
   );
   if (lest.type === "feil") return lest.feil;
 
-  const adapter = bankadapter(henter, process.env);
+  const adapter = bankadapter(henterMedTidsavbrudd, process.env);
   if (adapter.type === "feil") return "oppsett";
   try {
-    await kobleTilBanken(lest.kode, adapter.bank, banklager(adapter.nokkel), new Date());
+    const kontofeil = await kobleTilBanken(lest.kode, adapter.bank, banklager(adapter.nokkel), new Date());
+    // Koblingen er gjort. Kontoene kommer med den daglige jobben.
+    if (kontofeil) console.error(`Kontoene i banken kunne ikke hentes etter koblingen: ${kontofeil}`);
     return null;
   } catch (grunn) {
     // Meldingen fra adapteren inneholder aldri tokenet eller svaret fra banken.
