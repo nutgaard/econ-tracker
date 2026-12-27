@@ -1,6 +1,7 @@
 const SMAL_MELLOMROM = " ";
 
-const kroner = new Intl.NumberFormat("nb-NO", { maximumFractionDigits: 0 });
+// «negative»: null, også -0 og beløp som rundes til null, vises uten minustegn.
+const kroner = new Intl.NumberFormat("nb-NO", { maximumFractionDigits: 0, signDisplay: "negative" });
 const prosent = new Intl.NumberFormat("nb-NO", { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const maanedsnavn = new Intl.DateTimeFormat("nb-NO", { month: "short", year: "numeric", timeZone: "UTC" });
 
