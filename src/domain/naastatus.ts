@@ -11,6 +11,8 @@ type NaastatusInput = {
   /** Siste månedsavslutning. */
   avslutning: AvslutningForTabell | null;
   saldoer: readonly Naastatussaldo[];
+  /** Dagens dato. En nåstatus datert senere, f.eks. en årsoppsummering fra importen, gjelder ikke ennå. */
+  iDag: string;
 };
 
 export type Naastatus = {
@@ -32,15 +34,15 @@ const nettoformue = (kontoer: NaastatusInput["kontoer"], saldoer: readonly Saldo
 
 /**
  * Saldoene akkurat nå: den nyeste nåstatusen per konto etter siste
- * månedsavslutning, ellers saldoen fra månedsavslutningen. Avsluttede kontoer
+ * månedsavslutning og ikke etter i dag, ellers saldoen fra månedsavslutningen. Avsluttede kontoer
  * tas ikke med. Null når det ikke finnes noen saldoer.
  */
-export function naastatus({ kontoer, avslutning, saldoer }: NaastatusInput): Naastatus | null {
+export function naastatus({ kontoer, avslutning, saldoer, iDag }: NaastatusInput): Naastatus | null {
   const etter = avslutning ? sisteVirkedag(avslutning.maaned) : "";
   const aapne = kontoer.filter((k) => k.avsluttet === null);
   const perKonto = aapne.flatMap((k): { saldo: SaldoForUtregning; dato: string | null }[] => {
     const nyeste = saldoer
-      .filter((s) => s.kontoId === k.id && s.dato > etter)
+      .filter((s) => s.kontoId === k.id && s.dato > etter && s.dato <= iDag)
       .reduce<Naastatussaldo | null>((beste, s) => (beste === null || s.dato > beste.dato ? s : beste), null);
     if (nyeste) return [{ saldo: { kontoId: k.id, belop: nyeste.belop, kilde: nyeste.kilde }, dato: nyeste.dato }];
     const fraAvslutning = avslutning?.saldoer.find((s) => s.kontoId === k.id);

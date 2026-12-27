@@ -7,7 +7,7 @@ import { formueserier } from "@/domain/formueserier";
 import { erGjeld, KATEGORIER, KATEGORINAVN } from "@/domain/konto";
 import { forrigeMaaned } from "@/domain/maaned";
 import { naastatus } from "@/domain/naastatus";
-import { denneMaaneden } from "@/lib/tid";
+import { denneMaaneden, iDag } from "@/lib/tid";
 import { Amount } from "@/ui/Amount";
 import { Button } from "@/ui/Button";
 import { ButtonLink } from "@/ui/ButtonLink";
@@ -83,7 +83,7 @@ export default async function OversiktPage() {
   ]);
   const manglerSaldo = new Set(hull.map((h) => h.kontoId)).size;
   const sisteAvslutning = avslutninger.at(-1) ?? null;
-  const naa = naastatus({ kontoer, avslutning: sisteAvslutning, saldoer: naastatussaldoer });
+  const naa = naastatus({ kontoer, avslutning: sisteAvslutning, saldoer: naastatussaldoer, iDag: iDag() });
   const rader = formuetabell({
     kontoer: kontoerForUtregning,
     avslutninger,
