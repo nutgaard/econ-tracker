@@ -35,7 +35,7 @@ Hvor en saldo, kurs eller beholdning kommer fra: hentet automatisk, utregnet fra
 _Unngå_: kilde om tjenesten tallene hentes fra (bruk datakilde)
 
 **Kontotype**:
-Hvordan saldoen på en konto fylles ut: manuell, fond, krypto eller bolig. Eieren velger den per konto, og kilden følger av den (manuell gir manuell, de andre gir utregnet).
+Hvordan saldoen på en konto fylles ut: manuell, bank, fond, krypto eller bolig. Eieren velger den per konto, og kilden følger av den (manuell gir manuell, bank gir hentet, de andre gir utregnet).
 
 **Datakilde**:
 Den eksterne tjenesten en kurs hentes fra (f.eks. Oslo Børs, Coinbase, Eiendom Norge). Kryptobeholdninger hentes ikke, de føres manuelt. I koden snakker en adapter med datakilden, og kildestatus er utfallet av siste henting fra den.
@@ -140,3 +140,38 @@ Endring i saldo som ikke skyldes nettoinnskudd, altså markedsbevegelse.
 **Trend**:
 Gjennomsnittlig endring per måned i en serie, lest som stigningstallet til den rette linja som passer best til saldoene i en periode. Oppgis for hele perioden og for de siste 12 månedene.
 _Unngå_: interpolasjon, vekst (alene)
+
+### Forbruk
+
+**Transaksjon**:
+Én bevegelse av penger inn på eller ut av en av kontoene dine i banken, slik banken har bokført den, med dato, beløp, motpart og tekst. Hentes fra banken.
+_Unngå_: Post, bevegelse, fondstransaksjon (det er et annet begrep)
+
+**Transaksjonskategori**:
+Hva en transaksjon gjelder, valgt fra en fast liste i to nivåer: hovedkategori og underkategori (f.eks. Mat › Dagligvarer). Hver transaksjon har nøyaktig én. Heter bare «kategori» i fanen Forbruk.
+_Unngå_: Tag, merkelapp, kategori (alene, i koden: det er kontoens kategori)
+
+**Daglig konto**:
+En konto i banken for løpende bruk: brukskonto, regningskonto eller kredittkort. Andre konti i banken (sparekonto, BSU) er det ikke.
+
+**Intern overføring**:
+Penger flyttet mellom to daglige konti, f.eks. fra brukskonto til regningskonto eller innbetaling av kredittkortregningen. Den får ingen kategori og teller ikke som inntekt eller utgift. Overføring fra en daglig konto til en sparekonto er sparing, ikke intern, og overføring andre veien er negativ sparing. Bevegelser mellom konti som ikke er daglige (f.eks. fondskjøp fra sparekontoen) er verken utgift eller sparing.
+
+**Inntekt**:
+Penger som kommer inn på en daglig konto og ikke er en intern overføring, f.eks. lønn. En refusjon (også via Vipps) kan i stedet få samme kategori som utgiften den dekker, og trekkes da fra den.
+
+**Utgifter**:
+Penger som går ut av de daglige kontiene og ikke er en intern overføring, sparing medregnet.
+
+**Forbruk**:
+Utgifter minus det som hører til utgiftsgruppen Sparing: pengene som faktisk er brukt opp. Fanen som viser utgifter, inntekt og forbruk, heter også Forbruk.
+_Unngå_: forbruk om alt som går ut (bruk utgifter)
+
+**Utgiftsgruppe**:
+Den grove inndelingen av utgifter i fire: Faste utgifter, Dagligvarer, Variable utgifter og Sparing. Hver underkategori hører til én utgiftsgruppe.
+
+**Kategoriregel**:
+En regel som gir transaksjoner med en bestemt motpart eller tekst en bestemt kategori. Den lages når du retter kategorien på en transaksjon, og nye transaksjoner som treffer regelen, får kategorien uten at en språkmodell blir spurt.
+
+**Gjettet kategori**:
+En kategori en språkmodell har foreslått for en transaksjon som ingen kategoriregel traff. Den gjelder med en gang, og markeres til du har bekreftet eller rettet den.
