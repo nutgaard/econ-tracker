@@ -62,6 +62,12 @@ export async function GET(request: Request) {
     ...bank.statuser.flatMap((s) => (s.melding && s.melding !== bank.feil ? [s.melding] : [])),
   ];
   for (const melding of bankfeil) console.error(`Henting fra banken feilet: ${melding}`);
+  // Uten beløp: bare hvor mye som ble hentet, så en kjøring kan sjekkes i Vercel-loggen.
+  console.log(
+    `Daglig jobb: ${kurser.verdipapirkurser.length + kurser.indekskurser.length} kurser, ` +
+      `${bank.saldoer.length} banksaldoer (kontoer ${bank.saldoer.map((s) => s.kontoId).join(", ") || "ingen"}), ` +
+      `${feil.length + bankfeil.length} feil, ${utkast.hull.length} hull i utkastet`,
+  );
   return Response.json({
     periode,
     verdipapirkurser: kurser.verdipapirkurser.length,
