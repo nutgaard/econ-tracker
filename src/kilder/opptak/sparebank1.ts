@@ -48,7 +48,7 @@ export const kontosvar = {
   accounts: [
     {
       key: "nokkel-brukskonto",
-      accountNumber: "00000000001",
+      accountNumber: "kontonummer-1",
       iban: "NO0000000000001",
       name: "Brukskonto",
       description: "Brukskonto",
@@ -64,7 +64,7 @@ export const kontosvar = {
     },
     {
       key: "nokkel-sparekonto",
-      accountNumber: "00000000002",
+      accountNumber: "kontonummer-2",
       iban: "NO0000000000002",
       name: "Sparekonto",
       balance: 50000,
@@ -91,7 +91,7 @@ export const kontosvar = {
     },
     {
       key: "nokkel-euro",
-      accountNumber: "00000000004",
+      accountNumber: "kontonummer-4",
       iban: "NO0000000000004",
       name: "Valutakonto",
       balance: 100,
