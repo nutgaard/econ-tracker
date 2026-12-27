@@ -79,12 +79,21 @@ type KildeProps = { konto: Konto };
 function Kilde({ konto }: KildeProps) {
   const valg = kildevalgFor(konto.kategori);
   const kilde = <SourceBadge source={kildeFor(konto.kontotype)} />;
+  const valgt = tilKildevalg(konto);
+  if (valgt === null) {
+    return (
+      <Row>
+        {kilde}
+        <TextLink href="/bank">Fra banken</TextLink>
+      </Row>
+    );
+  }
   if (valg.length < 2) return kilde;
   return (
     <form action={settKildeAction.bind(null, konto.id, konto.kategori)}>
       <Row>
         {kilde}
-        <Select name="kilde" options={kildevalg(valg)} defaultValue={tilKildevalg(konto)} />
+        <Select name="kilde" options={kildevalg(valg)} defaultValue={valgt} />
         <Button variant="ghost">Lagre</Button>
       </Row>
     </form>

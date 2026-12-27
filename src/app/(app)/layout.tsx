@@ -29,6 +29,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
             <NavLink href="/fond">Fond</NavLink>
             <NavLink href="/krypto">Krypto</NavLink>
             <NavLink href="/kontoer">Kontoer</NavLink>
+            <NavLink href="/bank">Banken</NavLink>
             <NavLink href="/bolig">Bolig</NavLink>
             <NavLink href="/skatt">Skatt</NavLink>
           </Nav>

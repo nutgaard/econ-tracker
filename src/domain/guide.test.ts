@@ -56,6 +56,17 @@ describe("lesSteg", () => {
   });
 });
 
+describe("bankkonto uten fersk saldo", () => {
+  const manglerSaldo: Hull = { kontoId: 6, type: "mangler saldo", kilde: null };
+
+  test("føres i saldosteget", () => {
+    expect(guidesteg({ hull: [manglerSaldo], harFondskontoer: false })).toEqual(["saldoer", "kontroll", "oppsummering"]);
+    expect(saldofelt([manglerSaldo], [{ kontoId: 6, belop: 300, kilde: "hentet" }])).toEqual([
+      { kontoId: 6, navn: "saldo:6", gjenbruk: 300 },
+    ]);
+  });
+});
+
 describe("saldofelt", () => {
   test("ett felt per konto som føres manuelt, med saldoen fra forrige måned til gjenbruk", () => {
     const hull: Hull[] = [manuell, { kontoId: 4, type: "manuell" }, manglerKurs];

@@ -1,5 +1,5 @@
 import "server-only";
-import { asc, eq, min } from "drizzle-orm";
+import { and, asc, eq, min, ne } from "drizzle-orm";
 import type { Kategori } from "@/domain/konto";
 import type { Kontotypeoppsett } from "@/domain/kontotype";
 import type { Maaned } from "@/domain/maaned";
@@ -36,12 +36,16 @@ export async function oppdaterKontoegenskaper(
 }
 
 /**
- * Velger hvordan saldoen på kontoen fylles ut. Det eneste stedet kontotypen
- * skrives, så utkastet og brukerflaten alltid leser samme kilde (se kildeFor).
- * Saldoer som allerede er ført, blir stående.
+ * Velger hvordan saldoen på kontoen fylles ut. Sammen med knytningen til banken
+ * (src/db/bank.ts) det eneste stedet kontotypen skrives, så utkastet og
+ * brukerflaten alltid leser samme kilde (se kildeFor). En bankkonto endres bare
+ * ved å koble den fra banken. Saldoer som allerede er ført, blir stående.
  */
 export async function settKontotype(id: number, oppsett: Kontotypeoppsett): Promise<void> {
-  await db().update(konto).set(oppsett).where(eq(konto.id, id));
+  await db()
+    .update(konto)
+    .set(oppsett)
+    .where(and(eq(konto.id, id), ne(konto.kontotype, "bank")));
 }
 
 /** Kontoen slik utregningene, skatten og utkastet trenger den. */
