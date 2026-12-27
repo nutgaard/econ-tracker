@@ -24,7 +24,7 @@ describe("naastatus", () => {
       { kontoId: 1, dato: "2026-04-12", belop: 12500, kilde: "manuell" as const },
       { kontoId: 3, dato: "2026-04-05", belop: 19000, kilde: "manuell" as const },
     ];
-    expect(naastatus({ kontoer, avslutning, saldoer })).toEqual({
+    expect(naastatus({ kontoer, avslutning, saldoer, iDag: "2026-12-27" })).toEqual({
       dato: "2026-04-12",
       saldoer: [
         { kontoId: 1, belop: 12500, kilde: "manuell" },
@@ -36,15 +36,25 @@ describe("naastatus", () => {
     });
   });
 
+  test("en nåstatus datert etter i dag brukes ikke, f.eks. en årsoppsummering fra importen", () => {
+    const saldoer = [
+      { kontoId: 1, dato: "2026-12-27", belop: 12000, kilde: "hentet" as const },
+      { kontoId: 1, dato: "2026-12-31", belop: 99000, kilde: "manuell" as const },
+    ];
+    const naa = naastatus({ kontoer, avslutning, saldoer, iDag: "2026-12-27" });
+    expect(naa?.dato).toBe("2026-12-27");
+    expect(naa?.saldoer[0]).toEqual({ kontoId: 1, belop: 12000, kilde: "hentet" });
+  });
+
   test("en nåstatus fra før månedsavslutningen er utdatert", () => {
     const saldoer = [{ kontoId: 1, dato: "2026-03-20", belop: 9000, kilde: "manuell" as const }];
-    expect(naastatus({ kontoer, avslutning, saldoer })).toMatchObject({ dato: null, nettoformue: 40000, endring: 0 });
+    expect(naastatus({ kontoer, avslutning, saldoer, iDag: "2026-12-27" })).toMatchObject({ dato: null, nettoformue: 40000, endring: 0 });
   });
 
   test("avsluttede kontoer tas ikke med, og uten månedsavslutning er det ingen endring", () => {
     const medAvsluttet = [...kontoer.slice(0, 2), { id: 3, kategori: "gjeld" as const, avsluttet: "2026-04-02" }];
     const saldoer = [{ kontoId: 1, dato: "2026-04-05", belop: 11000, kilde: "manuell" as const }];
-    expect(naastatus({ kontoer: medAvsluttet, avslutning: null, saldoer })).toEqual({
+    expect(naastatus({ kontoer: medAvsluttet, avslutning: null, saldoer, iDag: "2026-12-27" })).toEqual({
       dato: "2026-04-05",
       saldoer: [{ kontoId: 1, belop: 11000, kilde: "manuell" }],
       nettoformue: 11000,
@@ -53,7 +63,7 @@ describe("naastatus", () => {
   });
 
   test("uten noen saldoer finnes det ingen nåstatus", () => {
-    expect(naastatus({ kontoer, avslutning: null, saldoer: [] })).toBeNull();
+    expect(naastatus({ kontoer, avslutning: null, saldoer: [], iDag: "2026-12-27" })).toBeNull();
   });
 });
 
