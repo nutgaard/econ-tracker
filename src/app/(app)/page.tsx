@@ -114,7 +114,7 @@ export default async function OversiktPage() {
           </Row>
         </form>
       </Row>
-      {naa && <Naastatuskort naastatus={naa} sisteMaaned={sisteAvslutning?.maaned ?? null} />}
+      {naa && <Naastatuskort naastatus={naa} kontoer={kontoer} sisteMaaned={sisteAvslutning?.maaned ?? null} />}
       <Utvikling data={serier} />
       <Card title="Formue per måned">
         {rader.length === 0 ? (

@@ -251,3 +251,36 @@ export const kildestatus = pgTable("kildestatus", {
   melding: text("melding"),
   oppdatert: timestamp("oppdatert", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/**
+ * Tilgangen til banken etter BankID-innlogging (ADR 0006). Én rad. Refresh
+ * tokenet kan også flytte penger, så det lagres kryptert med BANK_TOKEN_KEY.
+ */
+export const banktilkobling = pgTable(
+  "banktilkobling",
+  {
+    id: integer("id").primaryKey().default(1),
+    /** Kryptert (se src/lib/kryptering.ts). Aldri i klartekst eller i en logg. */
+    refreshToken: text("refresh_token").notNull(),
+    /** Når refresh tokenet går ut, og eieren må logge inn med BankID på nytt. */
+    refreshTokenUtloper: timestamp("refresh_token_utloper", { withTimezone: true }).notNull(),
+    oppdatert: timestamp("oppdatert", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [check("banktilkobling_en_rad", sql`${t.id} = 1`)],
+);
+
+/**
+ * En konto slik banken oppga den ved siste henting. Knyttes til én konto i appen,
+ * som da får kontotypen bank og saldoen hentet av den daglige jobben.
+ */
+export const bankkonto = pgTable("bankkonto", {
+  /** Bankens egen nøkkel for kontoen. */
+  nokkel: text("nokkel").primaryKey(),
+  navn: text("navn").notNull(),
+  kredittkort: boolean("kredittkort").notNull().default(false),
+  kontoId: integer("konto_id")
+    .unique("bankkonto_konto")
+    .references(() => konto.id, { onDelete: "set null" }),
+  /** Siste gang banken oppga kontoen. */
+  sistSett: timestamp("sist_sett", { withTimezone: true }).notNull().defaultNow(),
+});

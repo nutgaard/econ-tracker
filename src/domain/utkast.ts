@@ -5,6 +5,7 @@ import { kryptostatus, type Kryptobeholdning } from "./krypto";
 import { maalnokkel, type Hentemaal, type Kildestatus, type Kursmaal } from "./kurshenting";
 import type { Kilde } from "./konto";
 import type { Maaned } from "./maaned";
+import type { Naastatussaldo } from "./naastatus";
 import { skalHaSaldo, type KontoForUtregning, type SaldoForUtregning } from "./utregning";
 import { leggTilDager, sisteVirkedag } from "./virkedag";
 
@@ -30,6 +31,8 @@ export type Kursdata = {
 
 export type UtkastInput = Kursdata & {
   maaned: Maaned;
+  /** Saldoene ført eller hentet utenfor en månedsavslutning. Bankkontoene bruker de hentede. */
+  naastatussaldoer: readonly Naastatussaldo[];
   kontoer: readonly KontoForUtregning[];
   boliger: readonly Bolig[];
   fondstransaksjoner: readonly Fondstransaksjon[];
@@ -48,7 +51,9 @@ export type Hull =
   /** Fondskontoen har ingen fondstransaksjoner ennå. */
   | { kontoId: number; type: "mangler transaksjoner" }
   /** Kryptokontoen mangler en fersk beholdning. */
-  | { kontoId: number; type: "mangler beholdning"; kilde: Datakilde | null };
+  | { kontoId: number; type: "mangler beholdning"; kilde: Datakilde | null }
+  /** Bankkontoen mangler en fersk saldo fra banken. Føres manuelt. */
+  | { kontoId: number; type: "mangler saldo"; kilde: Datakilde | null };
 
 export type Utkast = {
   maaned: Maaned;
@@ -117,11 +122,26 @@ function boligutfall(bolig: Bolig, input: UtkastInput): Kontoutfall {
   return { saldo: { kontoId: bolig.kontoId, belop: markedsverdi(bolig, indeks.verdi), kilde: "utregnet" } };
 }
 
+/**
+ * Saldoen hentet på eller rett før siste virkedag. Den daglige jobben henter om
+ * morgenen, så saldoen fra siste virkedag er før lønn. En saldo hentet etterpå
+ * brukes ikke, og en eldre enn sju dager betyr at hentingen har feilet.
+ */
+function bankutfall(kontoId: number, dato: string, input: UtkastInput): Kontoutfall {
+  const nyeste = ferske(input.naastatussaldoer, dato)
+    .filter((s) => s.kontoId === kontoId && s.kilde === "hentet" && s.dato <= dato)
+    .reduce<Naastatussaldo | null>((beste, s) => (beste === null || s.dato > beste.dato ? s : beste), null);
+  if (nyeste) return { saldo: { kontoId, belop: nyeste.belop, kilde: "hentet" } };
+  return { hull: [{ kontoId, type: "mangler saldo", kilde: hullkilde({ kontoId }, input.kildestatuser) }] };
+}
+
 const manuell = (kontoId: number): Kontoutfall => ({ hull: [{ kontoId, type: "manuell" }] });
 
 /** Kontotypen avgjør hvordan saldoen fylles ut. En bolig uten kjøpesum må føres manuelt. */
 function kontoutfall(konto: KontoForUtregning, dato: string, input: UtkastInput): Kontoutfall {
   switch (konto.kontotype) {
+    case "bank":
+      return bankutfall(konto.id, dato, input);
     case "fond":
       return fondsutfall(konto.id, dato, input);
     case "krypto":
@@ -197,6 +217,8 @@ export function beskrivHull(hull: Hull): string {
       return "indeks" in hull.maal ? `Mangler ${INDEKSNAVN[hull.maal.indeks]}` : "Mangler andelskurs";
     case "mangler beholdning":
       return "Mangler beholdning";
+    case "mangler saldo":
+      return "Mangler saldo fra banken";
     case "mangler transaksjoner":
       return "Mangler fondstransaksjoner";
   }

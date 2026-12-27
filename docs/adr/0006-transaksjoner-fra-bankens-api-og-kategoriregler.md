@@ -11,6 +11,10 @@ Vi kan ikke stole på at banken leverer kategori, så vi kategoriserer selv. Kat
 
 ## Consequences
 
-- Uavklart til første ekte kall: om fornyelse gir et nytt refresh token med ny levetid, hvor langt tilbake historikken går, hvilke felter en transaksjon har (stabil ID, motpart, eventuelt bankens egen kategori) og om kredittkortet er med.
+- Uavklart til første ekte kall: om fornyelse gir et nytt refresh token med ny levetid, hvor langt tilbake historikken går, hvilke felter en transaksjon har (stabil ID, motpart, eventuelt bankens egen kategori) og om kredittkortet er med. Saldohentingen (#25) er skrevet slik at den tåler begge svar, og funnene skal skrives inn her:
+  - Refresh token: lagres kryptert med utløpet. Gir fornyelsen et nytt refresh token, lagres det med en gang, før saldoene hentes. Utløpet er det korteste av `refresh_token_expires_in` og `refresh_token_absolute_expires_in`, eller 365 dager om ingen er oppgitt. Funn: ikke avklart.
+  - Kontoer: hentes fra `GET /personal/banking/accounts?includeCreditCardAccounts=true` med `Accept: application/vnd.sparebank1.v1+json`. Adapteren leser `key` (brukt som stabil ID), `name`, `balance`, `currencyCode` og `type`. Kontoer i annen valuta enn NOK hoppes over. Funn: ikke avklart.
+  - Kredittkort: gjenkjennes på `type` lik `CREDITCARD`, og blir gjeld. Saldoen antas negativ når du skylder, og lagres som positiv gjeld. Funn: ikke avklart.
+  - Transaksjoner (stabil ID, motpart, bankens kategori): ikke hentet ennå.
 - Gir banken en egen kategori, kan den brukes som hint til språkmodellen.
 - Bankkonti får kontotype bank og kilden hentet, så de forsvinner som hull i guiden (ADR 0001).

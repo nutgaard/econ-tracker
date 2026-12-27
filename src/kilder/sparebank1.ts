@@ -1,0 +1,127 @@
+// Adapter for SpareBank 1s API for privatkunder, «Personlig klient» (ADR 0006).
+// Tokenene kan også flytte penger: adapteren bruker bare lese-API-ene, og ingen
+// feilmelding herfra inneholder et token eller svaret fra banken.
+import type { Henter } from "./kursadapter";
+
+const AUTORISERING_URL = "https://api-auth.sparebank1.no/oauth/authorize";
+const TOKEN_URL = "https://api-auth.sparebank1.no/oauth/token";
+const KONTO_URL = "https://api.sparebank1.no/personal/banking/accounts?includeCreditCardAccounts=true";
+const MEDIETYPE = "application/vnd.sparebank1.v1+json; charset=utf-8";
+
+/** Når banken ikke oppgir levetiden: 365 dager, ifølge utviklerportalen. */
+const STANDARD_LEVETID_S = 365 * 24 * 60 * 60;
+
+/** Klienten registrert hos banken. Adressen må være nøyaktig den som er registrert. */
+export type Sparebank1Oppsett = { clientId: string; clientSecret: string; redirectUri: string };
+
+/** Tokenene fra en veksling eller fornyelse. Refresh tokenet er null når banken ikke ga et nytt. */
+export type Banktokener =
+  | { accessToken: string; refreshToken: string; refreshTokenUtloper: Date }
+  | { accessToken: string; refreshToken: null };
+
+/** En konto slik banken oppgir den. Saldoen er i NOK, og gjeld er negativ. */
+export type Bankkonto = { nokkel: string; navn: string; saldo: number; kredittkort: boolean };
+
+/** Banken godtar ikke tokenet: det er ugyldig eller utløpt, og eieren må koble til på nytt. */
+export class BanktilgangUgyldig extends Error {
+  constructor() {
+    super("Banken godtar ikke tilgangen. Koble til banken på nytt.");
+    this.name = "BanktilgangUgyldig";
+  }
+}
+
+/** Bankens BankID-innlogging. Banken sender eieren tilbake til redirectUri med kode og tilstand. */
+export function autorisasjonsadresse(
+  { clientId, redirectUri, finInst }: { clientId: string; redirectUri: string; finInst: string },
+  tilstand: string,
+): string {
+  const parametre = new URLSearchParams({
+    client_id: clientId,
+    state: tilstand,
+    redirect_uri: redirectUri,
+    finInst,
+    response_type: "code",
+  });
+  return `${AUTORISERING_URL}?${parametre}`;
+}
+
+type Tokensvar = {
+  access_token?: unknown;
+  refresh_token?: unknown;
+  refresh_token_expires_in?: unknown;
+  refresh_token_absolute_expires_in?: unknown;
+};
+
+async function sjekkSvar(svar: Response, ugyldig: (status: number) => boolean): Promise<unknown> {
+  if (ugyldig(svar.status)) throw new BanktilgangUgyldig();
+  if (svar.status === 429) throw new Error("Banken avviste kallet: for mange kall (429)");
+  if (!svar.ok) throw new Error(`Banken svarte ${svar.status}`);
+  return svar.json();
+}
+
+/** Det tidligste av de oppgitte utløpene for refresh tokenet. */
+function utloper(svar: Tokensvar, naa: Date): Date {
+  const sekunder = [svar.refresh_token_expires_in, svar.refresh_token_absolute_expires_in].filter(
+    (s): s is number => typeof s === "number" && s > 0,
+  );
+  return new Date(naa.getTime() + (sekunder.length ? Math.min(...sekunder) : STANDARD_LEVETID_S) * 1000);
+}
+
+function lesTokener(json: unknown, naa: Date): Banktokener {
+  const svar = json as Tokensvar;
+  if (typeof svar.access_token !== "string") throw new Error("Svaret fra banken mangler tilgangstoken");
+  if (typeof svar.refresh_token !== "string") return { accessToken: svar.access_token, refreshToken: null };
+  return { accessToken: svar.access_token, refreshToken: svar.refresh_token, refreshTokenUtloper: utloper(svar, naa) };
+}
+
+type Kontosvar = { key?: unknown; name?: unknown; balance?: unknown; currencyCode?: unknown; type?: unknown };
+
+/** Kontoene i NOK. Andre valutaer hoppes over, saldoen der kan ikke legges sammen med resten. */
+export function lesKonti(json: unknown): Bankkonto[] {
+  const konti = (json as { accounts?: unknown }).accounts;
+  if (!Array.isArray(konti)) throw new Error("Svaret fra banken mangler kontoer");
+  return (konti as Kontosvar[]).flatMap((k) => {
+    const saldo = Number(k.balance);
+    if (typeof k.key !== "string" || k.currencyCode !== "NOK" || !Number.isFinite(saldo)) return [];
+    return [
+      {
+        nokkel: k.key,
+        navn: typeof k.name === "string" ? k.name : k.key,
+        saldo,
+        kredittkort: typeof k.type === "string" && k.type.toUpperCase() === "CREDITCARD",
+      },
+    ];
+  });
+}
+
+/** `fetch` sendes inn, så adapteren kan testes med opptatte svar. */
+export function sparebank1({ clientId, clientSecret, redirectUri }: Sparebank1Oppsett, henter: Henter) {
+  async function token(felt: Record<string, string>, naa: Date): Promise<Banktokener> {
+    const svar = await henter(TOKEN_URL, {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded", accept: "application/json" },
+      body: new URLSearchParams({ ...felt, client_id: clientId, client_secret: clientSecret }).toString(),
+    });
+    // OAuth svarer 400 (invalid_grant) eller 401 på en kode eller et token som ikke gjelder.
+    return lesTokener(await sjekkSvar(svar, (s) => s === 400 || s === 401), naa);
+  }
+
+  return {
+    /** Bytter autorisasjonskoden fra callbacken mot tokenene. Koden gjelder i to minutter. */
+    async vekslKode(kode: string, naa: Date): Promise<Banktokener> {
+      return token({ grant_type: "authorization_code", code: kode, redirect_uri: redirectUri }, naa);
+    },
+
+    /** Et nytt tilgangstoken (10 minutter), og et nytt refresh token om banken roterer det. */
+    async fornyToken(refreshToken: string, naa: Date): Promise<Banktokener> {
+      return token({ grant_type: "refresh_token", refresh_token: refreshToken }, naa);
+    },
+
+    async hentKonti(accessToken: string): Promise<Bankkonto[]> {
+      const svar = await henter(KONTO_URL, { headers: { authorization: `Bearer ${accessToken}`, accept: MEDIETYPE } });
+      return lesKonti(await sjekkSvar(svar, (s) => s === 401));
+    },
+  };
+}
+
+export type Sparebank1 = ReturnType<typeof sparebank1>;

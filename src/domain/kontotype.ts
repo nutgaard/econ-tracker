@@ -7,11 +7,13 @@ import type { Kryptokilde } from "./krypto";
  * leser kilden fra (se kildeFor).
  *
  * - manuell: saldoen føres for hånd.
+ * - bank: saldoen hentes fra banken av den daglige jobben (ADR 0006). Settes når
+ *   en konto i banken knyttes til kontoen, ikke i nedtrekkslisten.
  * - fond: beholdning fra fondstransaksjonene × andelskurs.
  * - krypto: BTC-beholdning × BTC/NOK. Beholdningen føres for hånd.
  * - bolig: kjøpesum fremskrevet med boligprisindeksen.
  */
-export const KONTOTYPER = ["manuell", "fond", "krypto", "bolig"] as const;
+export const KONTOTYPER = ["manuell", "bank", "fond", "krypto", "bolig"] as const;
 export type Kontotype = (typeof KONTOTYPER)[number];
 
 /**
@@ -20,9 +22,10 @@ export type Kontotype = (typeof KONTOTYPER)[number];
  */
 export type Kontotypeoppsett = { kontotype: Kontotype; kryptokilde: Kryptokilde | null };
 
-/** Kilden saldoene på kontoen får: manuell, eller utregnet fra beholdning og kurs. */
+/** Kilden saldoene på kontoen får: manuell, hentet fra banken, eller utregnet fra beholdning og kurs. */
 export function kildeFor(kontotype: Kontotype): Kilde {
-  return kontotype === "manuell" ? "manuell" : "utregnet";
+  if (kontotype === "manuell") return "manuell";
+  return kontotype === "bank" ? "hentet" : "utregnet";
 }
 
 /** Kryptokontoer får aldri verdsettelsesrabatt. Regelen gjelder både appen og importkontrollen. */
@@ -59,8 +62,9 @@ export function fraKildevalg(valg: Kildevalg): Kontotypeoppsett {
   return VALG[valg];
 }
 
-export function tilKildevalg({ kontotype }: Kontotypeoppsett): Kildevalg {
-  return kontotype;
+/** Valget i nedtrekkslisten. En bankkonto har ingen, den knyttes og kobles fra under Banken. */
+export function tilKildevalg({ kontotype }: Kontotypeoppsett): Kildevalg | null {
+  return kontotype === "bank" ? null : kontotype;
 }
 
 /** Leser et valg fra skjemaet. Null om det er ukjent eller ikke passer kategorien. */

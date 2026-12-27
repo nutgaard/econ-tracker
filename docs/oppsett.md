@@ -25,7 +25,7 @@ CI (`.github/workflows/ci.yml`) kjører lint, typesjekk, tester og bygg på hver
 2. Legg til Neon-integrasjonen fra Vercel Marketplace og koble den til prosjektet. Den setter `DATABASE_URL`. Slå på egne databasegrener for forhåndsvisninger (preview branches), ellers kjører en forhåndsvisning migreringene mot produksjonsdatabasen.
 3. Lag en OAuth-app på GitHub (Settings → Developer settings → OAuth Apps) med callback-URL `https://<domene>/api/auth/callback/github`.
 4. Lag en OAuth-klient i Google Cloud Console (type «Web application») med redirect-URI `https://<domene>/api/auth/callback/google`.
-5. Sett miljøvariablene på Vercel: `AUTH_SECRET`, `AUTH_GITHUB_ID`, `AUTH_GITHUB_SECRET`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `ALLOWED_EMAILS` og `CRON_SECRET` (minst 16 tegn, f.eks. `openssl rand -hex 32`). `EIENDOM_NORGE_URL` og `EIENDOM_NORGE_TOKEN` er valgfrie (se «Daglig kursinnhenting»).
+5. Sett miljøvariablene på Vercel: `AUTH_SECRET`, `AUTH_GITHUB_ID`, `AUTH_GITHUB_SECRET`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `ALLOWED_EMAILS` og `CRON_SECRET` (minst 16 tegn, f.eks. `openssl rand -hex 32`). `EIENDOM_NORGE_URL` og `EIENDOM_NORGE_TOKEN` er valgfrie (se «Daglig kursinnhenting»). Bankkoblingen trenger `SB1_CLIENT_ID`, `SB1_CLIENT_SECRET`, `SB1_FIN_INST`, `SB1_REDIRECT_URI` og `BANK_TOKEN_KEY` (se «Banken»).
 6. Deploy. Byggloggen skal vise «Migreringene er kjørt». Migreringene kjøres før `next build`, så et bygg som feiler kan etterlate databasen et steg foran koden: migreringer må derfor være bakoverkompatible.
 7. Logg inn, og sjekk at oversikten viser «Database: Tilkoblet».
 
@@ -47,8 +47,20 @@ Forhåndsvisninger (preview-deployer) kan ikke logge inn: auth-variablene og OAu
 - En manuell kurs går alltid foran en hentet kurs samme dag (eller samme måned for boligprisindeksen).
 - Kryptobeholdning: BTC-beholdningen hentes ikke automatisk, men føres på `/krypto`. Saldoen på kryptokontoen regnes ut som siste førte beholdning × BTC/NOK på siste virkedag i måneden.
 - Utkast til månedsavslutning: etter hentingen lager jobben utkastet for forrige måned på nytt, med kursene fra siste virkedag (norske helligdager, julaften og nyttårsaften regnes ikke som virkedager). Hentede og utregnede saldoer lagres, mens saldoer du har ført eller overstyrt, står urørt. Utfallet per kilde lagres i `kildestatus`, så et hull kan vise lenke og feilmelding. Se ADR 0004.
+- Saldoene på bankkontoene hentes i samme kjøring (se «Banken»).
 - Kjør lokalt: `curl -H "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/cron/daily`.
 - Kjør i produksjon uten å vente: Vercel → prosjektet → Settings → Cron Jobs → Run.
+
+## Banken
+
+Saldoene på bankkontoene hentes fra SpareBank 1s API for privatkunder (ADR 0006).
+
+1. Registrer appen under «Personlig klient» på developer.sparebank1.no, med callback-adressen `…/api/bank/callback`. Lokalt og i produksjon er det to klienter, hver med sin adresse.
+2. Sett miljøvariablene fra `.env.example`. `SB1_REDIRECT_URI` må være nøyaktig adressen som er registrert. `BANK_TOKEN_KEY` krypterer refresh tokenet; bytter du nøkkelen, må banken kobles til på nytt.
+3. Gå til `/bank` og trykk «Koble til banken». Etter BankID-innloggingen lagres refresh tokenet kryptert, og kontoene i banken vises.
+4. Knytt hver konto i banken til en eksisterende manuell konto, eller opprett en ny. Kontoen får kontotypen bank og kilden hentet, og kredittkortet blir gjeld.
+
+Den daglige jobben fornyer tilgangstokenet, lagrer et nytt refresh token om banken gir et, og lagrer saldoene som nåstatus. Utkastet bruker den nyeste hentede saldoen på eller før siste virkedag, høyst sju dager gammel. Er tilgangen ugyldig eller utløpt, står grunnen i kildestatus for hver bankkonto, på `/bank` og som hull i guiden, der saldoen kan føres for hånd.
 
 ## Import fra regnearket
 

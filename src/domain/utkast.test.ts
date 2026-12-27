@@ -40,6 +40,7 @@ const tomt: Omit<UtkastInput, "maaned"> = {
   verdipapirkurser: [],
   indekskurser: [],
   kryptobeholdninger: [],
+  naastatussaldoer: [],
   kildestatuser: [],
 };
 
@@ -268,6 +269,57 @@ describe("lagUtkast", () => {
     test("en bolig med kilde manuell føres manuelt selv om kjøpesummen er ført", () => {
       const utkast = lagUtkast({ ...tomt, maaned: "2026-03", kontoer: [{ ...boligkonto, kontotype: "manuell" }], boliger: [bolig] });
       expect(utkast.hull).toEqual([{ kontoId: 3, type: "manuell" }]);
+    });
+  });
+
+  describe("bank", () => {
+    const bankkonto = konto(6, { kategori: "bankinnskudd", kontotype: "bank" });
+
+    test("bruker den nyeste hentede saldoen på eller før siste virkedag", () => {
+      const utkast = lagUtkast({
+        ...tomt,
+        maaned: "2026-03",
+        kontoer: [bankkonto],
+        naastatussaldoer: [
+          { kontoId: 6, dato: "2026-03-30", belop: 900, kilde: "hentet" },
+          { kontoId: 6, dato: "2026-03-31", belop: 1000, kilde: "hentet" },
+          { kontoId: 6, dato: "2026-04-01", belop: 5000, kilde: "hentet" },
+        ],
+      });
+      expect(utkast.saldoer).toEqual([{ kontoId: 6, belop: 1000, kilde: "hentet" }]);
+      expect(utkast.hull).toEqual([]);
+    });
+
+    test("en saldo eldre enn sju dager før siste virkedag gir hull med grunnen fra kildestatus", () => {
+      const utkast = lagUtkast({
+        ...tomt,
+        maaned: "2026-03",
+        kontoer: [bankkonto],
+        naastatussaldoer: [{ kontoId: 6, dato: "2026-03-23", belop: 900, kilde: "hentet" }],
+        kildestatuser: [{ maal: { kontoId: 6 }, kilde: "SpareBank 1", lenke: "/bank", melding: "Koble til banken på nytt" }],
+      });
+      expect(utkast.saldoer).toEqual([]);
+      expect(utkast.hull).toEqual([
+        {
+          kontoId: 6,
+          type: "mangler saldo",
+          kilde: { navn: "SpareBank 1", lenke: "/bank", melding: "Koble til banken på nytt" },
+        },
+      ]);
+      expect(beskrivHull(utkast.hull[0])).toBe("Mangler saldo fra banken");
+    });
+
+    test("bruker bare hentede saldoer for kontoen selv", () => {
+      const utkast = lagUtkast({
+        ...tomt,
+        maaned: "2026-03",
+        kontoer: [bankkonto],
+        naastatussaldoer: [
+          { kontoId: 7, dato: "2026-03-31", belop: 900, kilde: "hentet" },
+          { kontoId: 6, dato: "2026-03-31", belop: 800, kilde: "manuell" },
+        ],
+      });
+      expect(utkast.hull).toEqual([{ kontoId: 6, type: "mangler saldo", kilde: null }]);
     });
   });
 

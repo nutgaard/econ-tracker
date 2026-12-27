@@ -4,6 +4,7 @@ import { erKryptokonto, fraKildevalg, kildeFor, kildevalgFor, lesKildevalg, tilK
 describe("kildeFor", () => {
   test.each([
     { kontotype: "manuell", forventet: "manuell" },
+    { kontotype: "bank", forventet: "hentet" },
     { kontotype: "fond", forventet: "utregnet" },
     { kontotype: "krypto", forventet: "utregnet" },
     { kontotype: "bolig", forventet: "utregnet" },

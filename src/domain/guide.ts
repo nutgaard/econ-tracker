@@ -29,6 +29,8 @@ export const STEGNAVN: Record<Steg, string> = {
 export type Guidegrunnlag = { hull: readonly Hull[]; harFondskontoer: boolean };
 
 const erKurshull = (h: Hull) => h.type === "mangler kurs" || h.type === "mangler beholdning";
+/** En saldo som føres i saldosteget: en manuell konto, eller en bankkonto uten fersk saldo fra banken. */
+const erSaldohull = (h: Hull) => h.type === "manuell" || h.type === "mangler saldo";
 
 /**
  * Stegene guiden viser. Uten hull er den bare en bekreftelse. Ellers viser den
@@ -39,7 +41,7 @@ export function guidesteg({ hull, harFondskontoer }: Guidegrunnlag): Steg[] {
   if (hull.length === 0) return ["oppsummering"];
   const med = (steg: Steg, vis: boolean): Steg[] => (vis ? [steg] : []);
   return [
-    ...med("saldoer", hull.some((h) => h.type === "manuell")),
+    ...med("saldoer", hull.some(erSaldohull)),
     ...med("kurser", hull.some(erKurshull)),
     ...med("transaksjoner", harFondskontoer || hull.some((h) => h.type === "mangler transaksjoner")),
     "kontroll",
@@ -78,7 +80,7 @@ export type Saldofelt = { kontoId: number; navn: string; gjenbruk: number | null
 /** Feltene i saldosteget: én per konto som må føres, med forrige måneds saldo til gjenbruk. */
 export function saldofelt(hull: readonly Hull[], forrige: readonly SaldoForUtregning[]): Saldofelt[] {
   return hull
-    .filter((h) => h.type === "manuell")
+    .filter(erSaldohull)
     .map(({ kontoId }) => ({
       kontoId,
       navn: saldofeltnavn(kontoId),

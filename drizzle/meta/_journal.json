@@ -78,6 +78,13 @@
       "when": 1798289087389,
       "tag": "0010_importnokkel_og_fjern_boligprisindeks",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798379352454,
+      "tag": "0011_bank",
+      "breakpoints": true
     }
   ]
 }
