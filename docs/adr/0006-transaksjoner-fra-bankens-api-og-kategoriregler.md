@@ -1,6 +1,6 @@
 # Transaksjoner hentes fra bankens API for privatkunder og kategoriseres med regler før språkmodell
 
-Forbruk utledes av transaksjonene på kontiene i banken. SpareBank 1 tilbyr et eget API for privatkunder («Personlig klient»): kunden registrerer selv en app, logger inn med BankID og får et refresh token som cron-jobben bruker til å hente saldoer og transaksjoner uten tilsyn. Vi bruker det fremfor en PSD2-aggregator, fordi det er gratis, kommer direkte fra banken og ikke krever en tredjepart. Ifølge bankens eksempel varer tilgangstokenet i 10 minutter og refresh tokenet i 30 dager. Fornyes ikke tokenet automatisk ved bruk, må du logge inn med BankID på nytt, og det blir et steg i guiden.
+Forbruk utledes av transaksjonene på kontiene i banken. SpareBank 1 tilbyr et eget API for privatkunder («Personlig klient»): kunden registrerer selv en app, logger inn med BankID og får et refresh token som cron-jobben bruker til å hente saldoer og transaksjoner uten tilsyn. Vi bruker det fremfor en PSD2-aggregator, fordi det er gratis, kommer direkte fra banken og ikke krever en tredjepart. Ifølge utviklerportalen varer tilgangstokenet i 10 minutter og refresh tokenet i 365 dager. Når det går ut, må du logge inn med BankID på nytt, og det blir et steg i guiden. Tokenene gir også tilgang til å flytte penger, så refresh tokenet lagres kryptert, og vi bruker bare API-ene som leser.
 
 Vi kan ikke stole på at banken leverer kategori, så vi kategoriserer selv. Kategoriregler (motpart, eventuelt med eksakt beløp) går først. Bare transaksjoner ingen regel treffer, sendes til en språkmodell (OpenAI), med dato, motpart, tekst, beløp, valuta og transaksjonskode, aldri kontonummer eller saldo. Gjetningen blir en regel med en gang, så modellen spørres én gang per ny motpart, og når du retter en kategori, endres regelen.
 
@@ -11,6 +11,6 @@ Vi kan ikke stole på at banken leverer kategori, så vi kategoriserer selv. Kat
 
 ## Consequences
 
-- Uavklart til første ekte kall: om refresh tokenet roterer (og dermed holder seg i live med daglig bruk), hvor langt tilbake historikken går, hvilke felter en transaksjon har (stabil ID, motpart, eventuelt bankens egen kategori) og om kredittkortet er med.
+- Uavklart til første ekte kall: om fornyelse gir et nytt refresh token med ny levetid, hvor langt tilbake historikken går, hvilke felter en transaksjon har (stabil ID, motpart, eventuelt bankens egen kategori) og om kredittkortet er med.
 - Gir banken en egen kategori, kan den brukes som hint til språkmodellen.
 - Bankkonti får kontotype bank og kilden hentet, så de forsvinner som hull i guiden (ADR 0001).
