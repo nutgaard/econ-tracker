@@ -28,6 +28,11 @@ export function forrigeMaaned(maaned: Maaned): Maaned {
   return mnd === 1 ? `${aar - 1}-12` : `${aar}-${String(mnd - 1).padStart(2, "0")}`;
 }
 
+/** Første dag i måneden, «ÅÅÅÅ-MM-01». */
+export function forsteDagIMaaned(maaned: Maaned): string {
+  return `${maaned}-01`;
+}
+
 /** Siste kalenderdag i måneden, «ÅÅÅÅ-MM-DD». */
 export function sisteDagIMaaned(maaned: Maaned): string {
   const [aar, mnd] = maaned.split("-").map(Number);

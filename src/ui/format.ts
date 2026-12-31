@@ -1,5 +1,10 @@
 const SMAL_MELLOMROM = " ";
 
+/** Smalt mellomrom som tusenskille og ekte minustegn. */
+function medTypografi(tall: string): string {
+  return tall.replace(/[\s ]/g, SMAL_MELLOMROM).replace("-", "−");
+}
+
 // «negative»: null, også -0 og beløp som rundes til null, vises uten minustegn.
 const kroner = new Intl.NumberFormat("nb-NO", { maximumFractionDigits: 0, signDisplay: "negative" });
 const prosent = new Intl.NumberFormat("nb-NO", { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -7,7 +12,7 @@ const maanedsnavn = new Intl.DateTimeFormat("nb-NO", { month: "short", year: "nu
 
 /** Hele kroner med smalt mellomrom som tusenskille og ekte minustegn. */
 export function formatKroner(verdi: number): string {
-  return kroner.format(verdi).replace(/[\s ]/g, SMAL_MELLOMROM).replace("-", "−");
+  return medTypografi(kroner.format(verdi));
 }
 
 const kronerOgOre = new Intl.NumberFormat("nb-NO", {
@@ -18,7 +23,7 @@ const kronerOgOre = new Intl.NumberFormat("nb-NO", {
 
 /** Kroner og øre, f.eks. for en transaksjon: «−1 234,50». */
 export function formatKronerOgOre(verdi: number): string {
-  return kronerOgOre.format(verdi).replace(/[\s ]/g, SMAL_MELLOMROM).replace("-", "−");
+  return medTypografi(kronerOgOre.format(verdi));
 }
 
 export function formatProsent(andel: number): string {
@@ -45,5 +50,5 @@ const desimaltall = new Intl.NumberFormat("nb-NO", { maximumFractionDigits: 6 })
 
 /** Antall fondsandeler eller en andelskurs, med de desimalene tallet har. */
 export function formatDesimaltall(verdi: number): string {
-  return desimaltall.format(verdi).replace(/[\s ]/g, SMAL_MELLOMROM).replace("-", "−");
+  return medTypografi(desimaltall.format(verdi));
 }

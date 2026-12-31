@@ -1,4 +1,5 @@
 import type { Transaksjonsrad } from "@/db/bank";
+import type { Maaned } from "@/domain/maaned";
 import { Amount } from "@/ui/Amount";
 import { Card } from "@/ui/Card";
 import { formatMaaned } from "@/ui/format";
@@ -6,7 +7,7 @@ import { Muted } from "@/ui/Muted";
 import { Table, Td, Th, Tr } from "@/ui/Table";
 import { TextLink } from "@/ui/TextLink";
 
-type Props = { transaksjoner: readonly Transaksjonsrad[]; maaned: string };
+type Props = { transaksjoner: readonly Transaksjonsrad[]; maaned: Maaned };
 
 /** De bokførte transaksjonene i måneden, nyeste først. */
 export function Transaksjonsliste({ transaksjoner, maaned }: Props) {

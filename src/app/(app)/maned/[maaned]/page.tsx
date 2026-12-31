@@ -3,19 +3,18 @@ import { requireUser } from "@/auth/current-user";
 import { hentFormuegrunnlag } from "@/db/formue";
 import { hentUtkast } from "@/db/utkast";
 import { formuetabell } from "@/domain/formuetabell";
-import { erMaaned, forrigeMaaned, nesteMaaned } from "@/domain/maaned";
+import { erMaaned } from "@/domain/maaned";
 import { saldorader } from "@/domain/maanedsskjema";
 import { saldofeltnavn } from "@/domain/saldoskjema";
 import { beregnMaaned } from "@/domain/utregning";
 import { denneMaaneden } from "@/lib/tid";
 import { lesUgyldige } from "@/lib/ugyldige";
 import { Button } from "@/ui/Button";
-import { ButtonLink } from "@/ui/ButtonLink";
 import { Card } from "@/ui/Card";
 import { formatMaaned } from "@/ui/format";
 import { Missing } from "@/ui/Missing";
 import { Muted } from "@/ui/Muted";
-import { PageTitle } from "@/ui/PageTitle";
+import { Maanedsbla } from "@/ui/Maanedsbla";
 import { Row } from "@/ui/Row";
 import { Status } from "@/ui/Status";
 import { Table, Th, Tr } from "@/ui/Table";
@@ -54,15 +53,7 @@ export default async function MaanedPage({ params, searchParams }: PageProps<"/m
 
   return (
     <>
-      <Row between>
-        <ButtonLink href={`/maned/${forrigeMaaned(maaned)}`} variant="ghost">
-          ← {formatMaaned(forrigeMaaned(maaned))}
-        </ButtonLink>
-        <PageTitle>{formatMaaned(maaned)}</PageTitle>
-        <ButtonLink href={`/maned/${nesteMaaned(maaned)}`} variant="ghost">
-          {formatMaaned(nesteMaaned(maaned))} →
-        </ButtonLink>
-      </Row>
+      <Maanedsbla maaned={maaned} tittel={formatMaaned(maaned)} lenke={(m) => `/maned/${m}`} />
       {ugyldige.size > 0 && <Warning>Noen beløp kunne ikke leses. Ingenting er lagret.</Warning>}
       <Card
         title="Saldoer"

@@ -9,6 +9,8 @@ import { kobleTilBanken } from "@/kilder/bankhenting";
 import { TILSTANDSKAPSEL } from "../tilstand";
 
 export const dynamic = "force-dynamic";
+// Hele historikken med transaksjoner hentes før eieren sendes tilbake.
+export const maxDuration = 300;
 
 async function koble(request: Request): Promise<Bankfeilkode | null> {
   const kapsler = await cookies();

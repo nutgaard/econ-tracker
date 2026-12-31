@@ -1,6 +1,8 @@
 // Transaksjonene fra banken (ADR 0006): hvilken nøkkel en transaksjon lagres
 // under, og hvor langt tilbake en henting går.
 import { createHash } from "node:crypto";
+import type { Periode } from "@/kilder/kursadapter";
+import { hentingsperiode } from "./kurshenting";
 
 /** En bokført transaksjon slik banken oppgir den. Beløpet er negativt når penger går ut. */
 export type Banktransaksjon = {
@@ -44,15 +46,12 @@ const HISTORIKK_AAR = 5;
 /** Bokføringen kan komme noen dager etter kjøpet, så den daglige jobben ser en måned tilbake. */
 const VINDU_DAGER = 30;
 
-export type Transaksjonsvindu = { fra: string; til: string };
-
-const iso = (d: Date) => d.toISOString().slice(0, 10);
-
 /** Datoene en henting dekker, til og med i dag. Første henting tar all historikken. */
-export function transaksjonsvindu({ historikkHentet }: { historikkHentet: boolean }, iDag: string): Transaksjonsvindu {
+export function transaksjonsvindu({ historikkHentet }: { historikkHentet: boolean }, iDag: string): Periode {
+  if (historikkHentet) return hentingsperiode(iDag, VINDU_DAGER);
   const [aar, mnd, dag] = iDag.split("-").map(Number);
-  if (historikkHentet) return { fra: iso(new Date(Date.UTC(aar, mnd - 1, dag - VINDU_DAGER))), til: iDag };
   // 29. februar finnes ikke alle år: siste dag i måneden da.
   const sisteDag = new Date(Date.UTC(aar - HISTORIKK_AAR, mnd, 0)).getUTCDate();
-  return { fra: iso(new Date(Date.UTC(aar - HISTORIKK_AAR, mnd - 1, Math.min(dag, sisteDag)))), til: iDag };
+  const fra = new Date(Date.UTC(aar - HISTORIKK_AAR, mnd - 1, Math.min(dag, sisteDag)));
+  return { fra: fra.toISOString().slice(0, 10), til: iDag };
 }

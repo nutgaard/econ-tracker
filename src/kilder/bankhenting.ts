@@ -45,11 +45,11 @@ async function hentTransaksjoner(
   const iDag = datoFor(naa);
   const resultat: Transaksjonshenting = { antall: 0, feil: [] };
   for (const konto of konti) {
-    const historikk = !hentet.has(konto.nokkel);
+    const historikkHentet = hentet.has(konto.nokkel);
     try {
-      const vindu = transaksjonsvindu({ historikkHentet: !historikk }, iDag);
+      const vindu = transaksjonsvindu({ historikkHentet }, iDag);
       const transaksjoner = medNokler(await bank.hentTransaksjoner(accessToken, konto.nokkel, vindu));
-      await lager.lagreTransaksjoner(konto.nokkel, transaksjoner, { historikk });
+      await lager.lagreTransaksjoner(konto.nokkel, transaksjoner, { historikk: !historikkHentet });
       resultat.antall += transaksjoner.length;
     } catch (grunn) {
       resultat.feil.push(`Transaksjonene på ${konto.navn} kunne ikke hentes: ${feilmelding(grunn)}`);
@@ -92,6 +92,7 @@ export type Bankhentingsresultat = {
 };
 
 const INGEN_TRANSAKSJONER: Transaksjonshenting = { antall: 0, feil: [] };
+const INGENTING_HENTET: Bankhentingsresultat = { saldoer: [], statuser: [], feil: null, transaksjoner: INGEN_TRANSAKSJONER };
 const IKKE_KOBLET = "Banken er ikke koblet til. Koble til banken.";
 const ULESELIG = "Tilgangen til banken kan ikke leses. Er BANK_TOKEN_KEY byttet? Koble til banken på nytt.";
 const UTLOPT = "Tilgangen til banken er utløpt. Logg inn med BankID på nytt under Banken.";
@@ -120,9 +121,7 @@ export async function hentBanksaldoer(bank: Sparebank1, lager: Banklager, naa: D
   }
   const status = tilkoblingsstatus(tilkobling, naa);
   if (status.type === "ikke koblet" || !tilkobling) {
-    return kontoIder.length === 0
-      ? { saldoer: [], statuser: [], feil: null, transaksjoner: INGEN_TRANSAKSJONER }
-      : bankhentingFeilet(kontoIder, IKKE_KOBLET);
+    return kontoIder.length === 0 ? INGENTING_HENTET : bankhentingFeilet(kontoIder, IKKE_KOBLET);
   }
   if (status.type === "utløpt") return bankhentingFeilet(kontoIder, UTLOPT);
 

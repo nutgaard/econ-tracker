@@ -1,7 +1,7 @@
 import "server-only";
 import { and, asc, desc, eq, gte, isNotNull, isNull, lte, sql } from "drizzle-orm";
 import { kategoriForBankkonto, type Bankkobling } from "@/domain/bank";
-import { sisteDagIMaaned, type Maaned } from "@/domain/maaned";
+import { forsteDagIMaaned, sisteDagIMaaned, type Maaned } from "@/domain/maaned";
 import type { Transaksjon } from "@/domain/transaksjon";
 import type { Banklager } from "@/kilder/bankhenting";
 import type { Bankkonto, Banktilkobling } from "@/kilder/sparebank1";
@@ -60,14 +60,14 @@ const RADER_PER_INSERT = 500;
  * hentes på nytt.
  */
 async function lagreTransaksjoner(
-  nokkel: string,
+  bankkontonokkel: string,
   transaksjoner: readonly Transaksjon[],
   { historikk }: { historikk: boolean },
 ): Promise<void> {
   for (let i = 0; i < transaksjoner.length; i += RADER_PER_INSERT) {
     const rader = transaksjoner.slice(i, i + RADER_PER_INSERT).map((t) => ({
       nokkel: t.nokkel,
-      bankkonto: nokkel,
+      bankkonto: bankkontonokkel,
       dato: t.dato,
       belop: t.belop,
       valuta: t.valuta,
@@ -90,7 +90,7 @@ async function lagreTransaksjoner(
         },
       });
   }
-  if (historikk) await db().update(bankkonto).set({ historikkHentet: sql`now()` }).where(eq(bankkonto.nokkel, nokkel));
+  if (historikk) await db().update(bankkonto).set({ historikkHentet: sql`now()` }).where(eq(bankkonto.nokkel, bankkontonokkel));
 }
 
 export type Transaksjonsrad = {
@@ -119,7 +119,7 @@ export async function hentTransaksjonerForMaaned(maaned: Maaned): Promise<Transa
     .from(banktransaksjon)
     .innerJoin(bankkonto, eq(banktransaksjon.bankkonto, bankkonto.nokkel))
     .leftJoin(konto, eq(bankkonto.kontoId, konto.id))
-    .where(and(gte(banktransaksjon.dato, `${maaned}-01`), lte(banktransaksjon.dato, sisteDagIMaaned(maaned))))
+    .where(and(gte(banktransaksjon.dato, forsteDagIMaaned(maaned)), lte(banktransaksjon.dato, sisteDagIMaaned(maaned))))
     .orderBy(desc(banktransaksjon.dato), asc(banktransaksjon.nokkel));
 }
 

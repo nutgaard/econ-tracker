@@ -1,9 +1,9 @@
 // Adapter for SpareBank 1s API for privatkunder, «Personlig klient» (ADR 0006).
 // Tokenene kan også flytte penger: adapteren bruker bare lese-API-ene, og ingen
 // feilmelding herfra inneholder et token eller svaret fra banken.
-import type { Banktransaksjon, Transaksjonsvindu } from "@/domain/transaksjon";
+import type { Banktransaksjon } from "@/domain/transaksjon";
 import { datoFor } from "@/lib/tid";
-import type { Henter } from "./kursadapter";
+import type { Henter, Periode } from "./kursadapter";
 
 // Adressene og formatet følger utviklerportalen (OAuth-veiledningen og Accounts v5).
 const AUTORISERING_URL = "https://api.sparebank1.no/oauth/authorize";
@@ -113,7 +113,6 @@ export function lesKonti(json: unknown): Bankkonto[] {
 type Transaksjonssvar = {
   nonUniqueId?: unknown;
   description?: unknown;
-  cleanedDescription?: unknown;
   amount?: unknown;
   date?: unknown;
   typeCode?: unknown;
@@ -138,7 +137,8 @@ export function lesTransaksjoner(json: unknown, bankkonto: string): Banktransaks
   return (transaksjoner as Transaksjonssvar[]).flatMap((t) => {
     const belop = Number(t.amount);
     if (t.bookingStatus !== "BOOKED" || typeof t.date !== "number" || !Number.isFinite(belop)) return [];
-    const beskrivelse = tekst(t.description) ?? tekst(t.cleanedDescription) ?? "";
+    // Bare den rå teksten: den inngår i nøkkelen og må være den samme ved hver henting.
+    const beskrivelse = tekst(t.description) ?? "";
     return [
       {
         bankkonto,
@@ -167,6 +167,12 @@ export function sparebank1({ clientId, clientSecret, redirectUri }: Sparebank1Op
     return lesTokener(await sjekkSvar(svar, (s) => s === 400 || s === 401), naa);
   }
 
+  /** Et lesekall med tilgangstokenet. 401 betyr at banken ikke godtar det. */
+  async function les(url: string, accessToken: string, medietype: string): Promise<unknown> {
+    const svar = await henter(url, { headers: { authorization: `Bearer ${accessToken}`, accept: medietype } });
+    return sjekkSvar(svar, (s) => s === 401);
+  }
+
   return {
     /** Bytter autorisasjonskoden fra callbacken mot tokenene. Koden gjelder i to minutter. */
     async vekslKode(kode: string, tilstand: string, naa: Date): Promise<Banktokener> {
@@ -179,17 +185,13 @@ export function sparebank1({ clientId, clientSecret, redirectUri }: Sparebank1Op
     },
 
     async hentKonti(accessToken: string): Promise<Bankkonto[]> {
-      const svar = await henter(KONTO_URL, { headers: { authorization: `Bearer ${accessToken}`, accept: MEDIETYPE } });
-      return lesKonti(await sjekkSvar(svar, (s) => s === 401));
+      return lesKonti(await les(KONTO_URL, accessToken, MEDIETYPE));
     },
 
     /** De bokførte transaksjonene på én konto, fra og med `fra` til og med `til`. */
-    async hentTransaksjoner(accessToken: string, bankkonto: string, { fra, til }: Transaksjonsvindu): Promise<Banktransaksjon[]> {
+    async hentTransaksjoner(accessToken: string, bankkonto: string, { fra, til }: Periode): Promise<Banktransaksjon[]> {
       const parametre = new URLSearchParams({ accountKey: bankkonto, fromDate: fra, toDate: til, source: "ALL" });
-      const svar = await henter(`${TRANSAKSJON_URL}?${parametre}`, {
-        headers: { authorization: `Bearer ${accessToken}`, accept: TRANSAKSJON_MEDIETYPE },
-      });
-      return lesTransaksjoner(await sjekkSvar(svar, (s) => s === 401), bankkonto);
+      return lesTransaksjoner(await les(`${TRANSAKSJON_URL}?${parametre}`, accessToken, TRANSAKSJON_MEDIETYPE), bankkonto);
     },
   };
 }
