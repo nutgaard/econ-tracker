@@ -13,7 +13,8 @@ import { bankadapter, henterMedTidsavbrudd, kursadaptere } from "@/kilder";
 import { iDag } from "@/lib/tid";
 
 export const dynamic = "force-dynamic";
-export const maxDuration = 60;
+// Første henting av transaksjonene tar all historikken og kan ta tid.
+export const maxDuration = 300;
 
 const henter = henterMedTidsavbrudd;
 
@@ -30,7 +31,8 @@ async function hentBank(): Promise<Bankhentingsresultat> {
 
 /**
  * Daglig jobb fra Vercel Cron (se vercel.json). Henter kurser for et vindu
- * bakover og saldoene på bankkontoene (som nåstatus), og lagrer dem sammen med
+ * bakover, saldoene på bankkontoene (som nåstatus) og de bokførte
+ * transaksjonene i banken, og lagrer dem sammen med
  * utfallet per kilde. Deretter lages utkastet til månedsavslutning for forrige måned på nytt
  * (ADR 0004). Alt er idempotent, så en kjøring som kommer to ganger eller blir
  * hoppet over, rettes opp av neste. En kilde som feiler, blir et hull.
@@ -62,19 +64,23 @@ export async function GET(request: Request) {
     ...bank.statuser.flatMap((s) => (s.melding && s.melding !== bank.feil ? [s.melding] : [])),
   ];
   for (const melding of bankfeil) console.error(`Henting fra banken feilet: ${melding}`);
+  for (const melding of bank.transaksjoner.feil) console.error(melding);
   // Uten beløp: bare hvor mye som ble hentet, så en kjøring kan sjekkes i Vercel-loggen.
   console.log(
     `Daglig jobb: ${kurser.verdipapirkurser.length + kurser.indekskurser.length} kurser, ` +
       `${bank.saldoer.length} banksaldoer (kontoer ${bank.saldoer.map((s) => s.kontoId).join(", ") || "ingen"}), ` +
-      `${feil.length + bankfeil.length} feil, ${utkast.hull.length} hull i utkastet`,
+      `${bank.transaksjoner.antall} transaksjoner, ` +
+      `${feil.length + bankfeil.length + bank.transaksjoner.feil.length} feil, ${utkast.hull.length} hull i utkastet`,
   );
   return Response.json({
     periode,
     verdipapirkurser: kurser.verdipapirkurser.length,
     indekskurser: kurser.indekskurser.length,
     banksaldoer: bank.saldoer.length,
+    transaksjoner: bank.transaksjoner.antall,
     feil,
     bankfeil,
+    transaksjonsfeil: bank.transaksjoner.feil,
     utkast: {
       maaned: utkast.utkast.maaned,
       sisteVirkedag: utkast.utkast.sisteVirkedag,

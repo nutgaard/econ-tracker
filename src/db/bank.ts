@@ -1,11 +1,13 @@
 import "server-only";
-import { and, asc, eq, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, isNotNull, isNull, lte, sql } from "drizzle-orm";
 import { kategoriForBankkonto, type Bankkobling } from "@/domain/bank";
+import { sisteDagIMaaned, type Maaned } from "@/domain/maaned";
+import type { Transaksjon } from "@/domain/transaksjon";
 import type { Banklager } from "@/kilder/bankhenting";
 import type { Bankkonto, Banktilkobling } from "@/kilder/sparebank1";
 import { dekrypter, krypter, type Nokkel } from "@/lib/kryptering";
 import { db } from ".";
-import { bankkonto, banktilkobling, konto } from "./schema";
+import { bankkonto, banktilkobling, banktransaksjon, konto } from "./schema";
 
 export type LagretBankkonto = typeof bankkonto.$inferSelect;
 
@@ -40,6 +42,87 @@ async function lagreBankkontoer(konti: readonly Bankkonto[]): Promise<void> {
     });
 }
 
+async function glemHistorikk(): Promise<void> {
+  await db().update(bankkonto).set({ historikkHentet: null });
+}
+
+async function hentHistorikkHentet(): Promise<Set<string>> {
+  const rader = await db().select({ nokkel: bankkonto.nokkel }).from(bankkonto).where(isNotNull(bankkonto.historikkHentet));
+  return new Set(rader.map((r) => r.nokkel));
+}
+
+/** Rader per insert. Holder seg godt under grensen for parametre i én setning. */
+const RADER_PER_INSERT = 500;
+
+/**
+ * Upsert på nøkkelen, så en ny henting oppdaterer og aldri dupliserer. Kontoen
+ * merkes først når alle radene er lagret, så en henting som stopper halvveis,
+ * hentes på nytt.
+ */
+async function lagreTransaksjoner(
+  nokkel: string,
+  transaksjoner: readonly Transaksjon[],
+  { historikk }: { historikk: boolean },
+): Promise<void> {
+  for (let i = 0; i < transaksjoner.length; i += RADER_PER_INSERT) {
+    const rader = transaksjoner.slice(i, i + RADER_PER_INSERT).map((t) => ({
+      nokkel: t.nokkel,
+      bankkonto: nokkel,
+      dato: t.dato,
+      belop: t.belop,
+      valuta: t.valuta,
+      tekst: t.tekst,
+      motpart: t.motpart,
+      motkonto: t.motkonto,
+      typekode: t.typekode,
+    }));
+    await db()
+      .insert(banktransaksjon)
+      .values(rader)
+      .onConflictDoUpdate({
+        target: banktransaksjon.nokkel,
+        set: {
+          valuta: sql`excluded.valuta`,
+          motpart: sql`excluded.motpart`,
+          motkonto: sql`excluded.motkonto`,
+          typekode: sql`excluded.typekode`,
+          hentet: sql`now()`,
+        },
+      });
+  }
+  if (historikk) await db().update(bankkonto).set({ historikkHentet: sql`now()` }).where(eq(bankkonto.nokkel, nokkel));
+}
+
+export type Transaksjonsrad = {
+  nokkel: string;
+  dato: string;
+  motpart: string | null;
+  tekst: string;
+  belop: number;
+  valuta: string;
+  /** Navnet på kontoen i appen når kontoen i banken er knyttet, ellers navnet fra banken. */
+  konto: string;
+};
+
+/** Transaksjonene i en måned, nyeste først. */
+export async function hentTransaksjonerForMaaned(maaned: Maaned): Promise<Transaksjonsrad[]> {
+  return db()
+    .select({
+      nokkel: banktransaksjon.nokkel,
+      dato: banktransaksjon.dato,
+      motpart: banktransaksjon.motpart,
+      tekst: banktransaksjon.tekst,
+      belop: banktransaksjon.belop,
+      valuta: banktransaksjon.valuta,
+      konto: sql<string>`coalesce(${konto.navn}, ${bankkonto.navn})`,
+    })
+    .from(banktransaksjon)
+    .innerJoin(bankkonto, eq(banktransaksjon.bankkonto, bankkonto.nokkel))
+    .leftJoin(konto, eq(bankkonto.kontoId, konto.id))
+    .where(and(gte(banktransaksjon.dato, `${maaned}-01`), lte(banktransaksjon.dato, sisteDagIMaaned(maaned))))
+    .orderBy(desc(banktransaksjon.dato), asc(banktransaksjon.nokkel));
+}
+
 /** De åpne kontoene som er knyttet til en konto i banken. */
 export async function hentBankkoblinger(): Promise<Bankkobling[]> {
   const rader = await db()
@@ -61,6 +144,9 @@ export function banklager(nokkel: Nokkel): Banklager {
     },
     lagreBankkontoer,
     hentKoblinger: hentBankkoblinger,
+    glemHistorikk,
+    hentHistorikkHentet,
+    lagreTransaksjoner,
   };
 }
 

@@ -10,6 +10,17 @@ export function formatKroner(verdi: number): string {
   return kroner.format(verdi).replace(/[\s ]/g, SMAL_MELLOMROM).replace("-", "−");
 }
 
+const kronerOgOre = new Intl.NumberFormat("nb-NO", {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+  signDisplay: "negative",
+});
+
+/** Kroner og øre, f.eks. for en transaksjon: «−1 234,50». */
+export function formatKronerOgOre(verdi: number): string {
+  return kronerOgOre.format(verdi).replace(/[\s ]/g, SMAL_MELLOMROM).replace("-", "−");
+}
+
 export function formatProsent(andel: number): string {
   return prosent.format(andel).replace(/[\s ]/g, SMAL_MELLOMROM);
 }

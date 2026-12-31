@@ -1,6 +1,8 @@
 // Adapter for SpareBank 1s API for privatkunder, «Personlig klient» (ADR 0006).
 // Tokenene kan også flytte penger: adapteren bruker bare lese-API-ene, og ingen
 // feilmelding herfra inneholder et token eller svaret fra banken.
+import type { Banktransaksjon, Transaksjonsvindu } from "@/domain/transaksjon";
+import { datoFor } from "@/lib/tid";
 import type { Henter } from "./kursadapter";
 
 // Adressene og formatet følger utviklerportalen (OAuth-veiledningen og Accounts v5).
@@ -9,6 +11,9 @@ const TOKEN_URL = "https://api.sparebank1.no/oauth/token";
 // Kredittkort er ikke med uten at det bes om. Kan de ikke hentes, utelates de uten feil.
 const KONTO_URL = "https://api.sparebank1.no/personal/banking/accounts?includeCreditCardAccounts=true";
 const MEDIETYPE = "application/vnd.sparebank1.v5+json; charset=utf-8";
+// Transactions v1. Kilden ALL gir både de nyeste (RECENT) og de eldre (HISTORIC).
+const TRANSAKSJON_URL = "https://api.sparebank1.no/personal/banking/transactions";
+const TRANSAKSJON_MEDIETYPE = "application/vnd.sparebank1.v1+json; charset=utf-8";
 
 /** Når banken ikke oppgir levetiden: 365 dager, ifølge utviklerportalen. */
 const STANDARD_LEVETID_S = 365 * 24 * 60 * 60;
@@ -105,6 +110,51 @@ export function lesKonti(json: unknown): Bankkonto[] {
   });
 }
 
+type Transaksjonssvar = {
+  nonUniqueId?: unknown;
+  description?: unknown;
+  cleanedDescription?: unknown;
+  amount?: unknown;
+  date?: unknown;
+  typeCode?: unknown;
+  currencyCode?: unknown;
+  bookingStatus?: unknown;
+  remoteAccountName?: unknown;
+  remoteAccountNumber?: unknown;
+  merchant?: unknown;
+};
+
+/** Navnet på brukerstedet. Formen på `merchant` er ikke sett i et ekte svar ennå, så både tekst og objekt godtas. */
+function brukersted(merchant: unknown): string | null {
+  if (typeof merchant === "string") return tekst(merchant);
+  if (merchant && typeof merchant === "object") return tekst((merchant as { name?: unknown }).name);
+  return null;
+}
+
+/** De bokførte transaksjonene. Reserverte tas ikke med, de kan endre seg før de bokføres. */
+export function lesTransaksjoner(json: unknown, bankkonto: string): Banktransaksjon[] {
+  const transaksjoner = (json as { transactions?: unknown }).transactions;
+  if (!Array.isArray(transaksjoner)) throw new Error("Svaret fra banken mangler transaksjoner");
+  return (transaksjoner as Transaksjonssvar[]).flatMap((t) => {
+    const belop = Number(t.amount);
+    if (t.bookingStatus !== "BOOKED" || typeof t.date !== "number" || !Number.isFinite(belop)) return [];
+    const beskrivelse = tekst(t.description) ?? tekst(t.cleanedDescription) ?? "";
+    return [
+      {
+        bankkonto,
+        bankId: tekst(t.nonUniqueId),
+        dato: datoFor(new Date(t.date)),
+        belop,
+        valuta: tekst(t.currencyCode) ?? "NOK",
+        tekst: beskrivelse,
+        motpart: brukersted(t.merchant) ?? tekst(t.remoteAccountName),
+        motkonto: tekst(t.remoteAccountNumber),
+        typekode: tekst(t.typeCode),
+      },
+    ];
+  });
+}
+
 /** `fetch` sendes inn, så adapteren kan testes med opptatte svar. */
 export function sparebank1({ clientId, clientSecret, redirectUri }: Sparebank1Oppsett, henter: Henter) {
   async function token(felt: Record<string, string>, naa: Date): Promise<Banktokener> {
@@ -131,6 +181,15 @@ export function sparebank1({ clientId, clientSecret, redirectUri }: Sparebank1Op
     async hentKonti(accessToken: string): Promise<Bankkonto[]> {
       const svar = await henter(KONTO_URL, { headers: { authorization: `Bearer ${accessToken}`, accept: MEDIETYPE } });
       return lesKonti(await sjekkSvar(svar, (s) => s === 401));
+    },
+
+    /** De bokførte transaksjonene på én konto, fra og med `fra` til og med `til`. */
+    async hentTransaksjoner(accessToken: string, bankkonto: string, { fra, til }: Transaksjonsvindu): Promise<Banktransaksjon[]> {
+      const parametre = new URLSearchParams({ accountKey: bankkonto, fromDate: fra, toDate: til, source: "ALL" });
+      const svar = await henter(`${TRANSAKSJON_URL}?${parametre}`, {
+        headers: { authorization: `Bearer ${accessToken}`, accept: TRANSAKSJON_MEDIETYPE },
+      });
+      return lesTransaksjoner(await sjekkSvar(svar, (s) => s === 401), bankkonto);
     },
   };
 }

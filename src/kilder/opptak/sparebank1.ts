@@ -103,3 +103,71 @@ export const kontosvar = {
     },
   ],
 };
+
+/**
+ * Transaksjonene på brukskontoen (Transactions v1, TransactionDTO). `date` er
+ * millisekunder i UTC: det første kjøpet er 1. desember i norsk tid. Den siste
+ * er reservert og skal ikke lagres.
+ */
+export const transaksjonssvar = {
+  errors: [],
+  transactions: [
+    {
+      id: "kryptert-id-1",
+      nonUniqueId: "ref-1",
+      description: "*1234 30.11 NOK 45.00 KAFFEBAR SENTRUM",
+      cleanedDescription: "Kaffebar Sentrum",
+      accountName: "Brukskonto",
+      accountKey: "nokkel-brukskonto",
+      amount: -45,
+      date: Date.UTC(2026, 10, 30, 23, 30),
+      typeCode: "VARER",
+      typeText: "Varekjøp",
+      currencyCode: "NOK",
+      bookingStatus: "BOOKED",
+      merchant: { name: "Kaffebar" },
+      mcc: "5814",
+      source: "HISTORIC",
+    },
+    {
+      id: "kryptert-id-2",
+      nonUniqueId: "ref-2",
+      description: "Lønn",
+      cleanedDescription: "Lønn",
+      accountKey: "nokkel-brukskonto",
+      amount: 30000,
+      date: Date.UTC(2026, 11, 15, 12, 0),
+      typeCode: "LØNN",
+      typeText: "Lønn",
+      currencyCode: "NOK",
+      bookingStatus: "BOOKED",
+      remoteAccountName: "Arbeidsgiver AS",
+      remoteAccountNumber: "kontonummer-5",
+      source: "RECENT",
+    },
+    {
+      id: "kryptert-id-3",
+      nonUniqueId: "ref-3",
+      description: "Overføring",
+      accountKey: "nokkel-brukskonto",
+      amount: -1000,
+      date: Date.UTC(2026, 11, 16, 8, 0),
+      currencyCode: "NOK",
+      bookingStatus: "BOOKED",
+      source: "RECENT",
+    },
+    {
+      id: "kryptert-id-4",
+      nonUniqueId: "ref-4",
+      description: "*1234 17.12 NOK 199.00 NETTBUTIKK",
+      cleanedDescription: "Nettbutikk",
+      accountKey: "nokkel-brukskonto",
+      amount: -199,
+      date: Date.UTC(2026, 11, 17, 10, 0),
+      typeCode: "VARER",
+      currencyCode: "NOK",
+      bookingStatus: "PENDING",
+      source: "RECENT",
+    },
+  ],
+};

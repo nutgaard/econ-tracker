@@ -283,4 +283,34 @@ export const bankkonto = pgTable("bankkonto", {
     .references(() => konto.id, { onDelete: "set null" }),
   /** Siste gang banken oppga kontoen. */
   sistSett: timestamp("sist_sett", { withTimezone: true }).notNull().defaultNow(),
+  /**
+   * Når all historikken med transaksjoner ble hentet. Null etter en ny
+   * innlogging, og da henter neste henting all historikken på nytt.
+   */
+  historikkHentet: timestamp("historikk_hentet", { withTimezone: true }),
 });
+
+/**
+ * En bokført transaksjon på en konto i banken (ADR 0006). Nøkkelen lages av
+ * innholdet (se medNokler), så en ny henting oppdaterer i stedet for å lage duplikater.
+ */
+export const banktransaksjon = pgTable(
+  "banktransaksjon",
+  {
+    nokkel: text("nokkel").primaryKey(),
+    bankkonto: text("bankkonto")
+      .notNull()
+      .references(() => bankkonto.nokkel, { onDelete: "cascade" }),
+    dato: date("dato", { mode: "string" }).notNull(),
+    /** Negativt når penger går ut av kontoen. */
+    belop: numeric("belop", { precision: 16, scale: 2, mode: "number" }).notNull(),
+    valuta: text("valuta").notNull(),
+    tekst: text("tekst").notNull(),
+    motpart: text("motpart"),
+    /** Kontonummeret til motparten. Gis aldri til en språkmodell. */
+    motkonto: text("motkonto"),
+    typekode: text("typekode"),
+    hentet: timestamp("hentet", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("banktransaksjon_dato_idx").on(t.dato)],
+);

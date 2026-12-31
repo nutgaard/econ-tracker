@@ -6,26 +6,47 @@ import {
   fornyelseUtenRefreshToken,
   kontosvar,
   tokensvar,
+  transaksjonssvar,
   ugyldigGrant,
 } from "./opptak/sparebank1";
+import type { Transaksjon } from "@/domain/transaksjon";
 import { sparebank1, type Bankkonto, type Banktilkobling } from "./sparebank1";
 
 const naa = new Date("2026-12-27T05:00:00Z");
 const oppsett = { clientId: "id", clientSecret: "hemmelighet", redirectUri: "https://tracker.example.com/api/bank/callback" };
 
-/** Svarer tokenkall og kontokall med hvert sitt opptak. */
-function bank(token: { svar: unknown; status?: number }, konti: { svar: unknown; status?: number } = { svar: kontosvar }) {
+type Opptak = { svar: unknown; status?: number };
+
+/** Svarer tokenkall, kontokall og transaksjonskall med hvert sitt opptak. */
+function bank(
+  token: Opptak,
+  konti: Opptak = { svar: kontosvar },
+  transaksjoner: (url: URL) => Opptak = () => ({ svar: { transactions: [] } }),
+) {
   const kall: string[] = [];
   const henter = async (url: string) => {
     kall.push(url);
-    const { svar, status } = url.includes("/oauth/token") ? token : konti;
+    const { svar, status } = url.includes("/oauth/token")
+      ? token
+      : url.includes("/transactions")
+        ? transaksjoner(new URL(url))
+        : konti;
     return new Response(JSON.stringify(svar), { status: status ?? 200 });
   };
   return { kall, bank: sparebank1(oppsett, henter) };
 }
 
-function lager(tilkobling: Banktilkobling | null, koblinger: Bankkobling[] = []) {
-  const lagret = { tilkoblinger: [] as Banktilkobling[], bankkontoer: [] as Bankkonto[][], slettet: false };
+type LagredeTransaksjoner = { bankkonto: string; transaksjoner: readonly Transaksjon[]; historikk: boolean };
+
+function lager(tilkobling: Banktilkobling | null, koblinger: Bankkobling[] = [], historikkHentet: string[] = []) {
+  const hentet = new Set(historikkHentet);
+  const lagret = {
+    tilkoblinger: [] as Banktilkobling[],
+    bankkontoer: [] as Bankkonto[][],
+    slettet: false,
+    historikkGlemt: false,
+    transaksjoner: [] as LagredeTransaksjoner[],
+  };
   const l: Banklager = {
     hentTilkobling: async () => tilkobling,
     lagreTilkobling: async (t) => {
@@ -38,6 +59,15 @@ function lager(tilkobling: Banktilkobling | null, koblinger: Bankkobling[] = [])
       lagret.bankkontoer.push(k);
     },
     hentKoblinger: async () => koblinger,
+    glemHistorikk: async () => {
+      lagret.historikkGlemt = true;
+      hentet.clear();
+    },
+    hentHistorikkHentet: async () => new Set(hentet),
+    lagreTransaksjoner: async (bankkonto, transaksjoner, { historikk }) => {
+      lagret.transaksjoner.push({ bankkonto, transaksjoner, historikk });
+      if (historikk) hentet.add(bankkonto);
+    },
   };
   return { lagret, lager: l };
 }
@@ -52,7 +82,7 @@ describe("kobleTilBanken", () => {
   test("lagrer refresh tokenet med utløpet og kontoene i banken", async () => {
     const { bank: b } = bank({ svar: tokensvar });
     const { lager: l, lagret } = lager(null);
-    expect(await kobleTilBanken({ kode: "kode-1", tilstand: "tilstand-1" }, b, l, naa)).toBeNull();
+    expect(await kobleTilBanken({ kode: "kode-1", tilstand: "tilstand-1" }, b, l, naa)).toEqual([]);
     expect(lagret.tilkoblinger).toEqual([
       { refreshToken: "fornyelse-1", refreshTokenUtloper: new Date(naa.getTime() + 31_535_999_000) },
     ]);
@@ -66,7 +96,9 @@ describe("kobleTilBanken", () => {
   test("en feil når kontoene hentes, gir grunnen, men koblingen er lagret", async () => {
     const { bank: b } = bank({ svar: tokensvar }, { svar: {}, status: 429 });
     const { lager: l, lagret } = lager(null);
-    expect(await kobleTilBanken({ kode: "kode-1", tilstand: "tilstand-1" }, b, l, naa)).toMatch(/429/);
+    expect(await kobleTilBanken({ kode: "kode-1", tilstand: "tilstand-1" }, b, l, naa)).toEqual([
+      "Banken avviste kallet: for mange kall (429)",
+    ]);
     expect(lagret.tilkoblinger).toHaveLength(1);
   });
 
@@ -153,7 +185,12 @@ describe("hentBanksaldoer", () => {
   test("uten tilkobling og uten bankkontoer gjøres ingenting", async () => {
     const { bank: b, kall } = bank({ svar: fornyelseMedNyttRefreshToken });
     const { lager: l } = lager(null);
-    expect(await hentBanksaldoer(b, l, naa)).toEqual({ saldoer: [], statuser: [], feil: null });
+    expect(await hentBanksaldoer(b, l, naa)).toEqual({
+      saldoer: [],
+      statuser: [],
+      feil: null,
+      transaksjoner: { antall: 0, feil: [] },
+    });
     expect(kall).toEqual([]);
   });
 
@@ -164,5 +201,62 @@ describe("hentBanksaldoer", () => {
     expect(lagret.tilkoblinger).toHaveLength(1);
     expect(lagret.slettet).toBe(false);
     expect(resultat.statuser[0].melding).toBe("Banken svarte 503");
+  });
+});
+
+/** Transaksjonsopptaket på brukskontoen, ingen transaksjoner på de andre. */
+const brukskontoensTransaksjoner = (url: URL): Opptak =>
+  url.searchParams.get("accountKey") === "nokkel-brukskonto" ? { svar: transaksjonssvar } : { svar: { transactions: [] } };
+
+describe("transaksjoner", () => {
+  test("etter innloggingen glemmes historikken, og all historikken hentes for hver konto i banken", async () => {
+    const { bank: b, kall } = bank({ svar: tokensvar }, { svar: kontosvar }, brukskontoensTransaksjoner);
+    const { lager: l, lagret } = lager(null, [], ["nokkel-brukskonto"]);
+    await kobleTilBanken({ kode: "kode-1", tilstand: "tilstand-1" }, b, l, naa);
+
+    expect(lagret.historikkGlemt).toBe(true);
+    const transaksjonskall = kall.filter((u) => u.includes("/transactions")).map((u) => new URL(u).searchParams);
+    expect(transaksjonskall.map((p) => [p.get("accountKey"), p.get("fromDate"), p.get("toDate")])).toEqual([
+      ["nokkel-brukskonto", "2021-12-27", "2026-12-27"],
+      ["nokkel-sparekonto", "2021-12-27", "2026-12-27"],
+      ["nokkel-kredittkort", "2021-12-27", "2026-12-27"],
+    ]);
+    const brukskonto = lagret.transaksjoner.find((t) => t.bankkonto === "nokkel-brukskonto");
+    expect(brukskonto?.historikk).toBe(true);
+    // Den reserverte er ikke med.
+    expect(brukskonto?.transaksjoner.map((t) => t.belop)).toEqual([-45, 30000, -1000]);
+    expect(brukskonto?.transaksjoner.every((t) => t.nokkel.length > 0)).toBe(true);
+  });
+
+  test("den daglige jobben henter et vindu bakover for kontoer med historikk, og all historikk for de andre", async () => {
+    const { bank: b, kall } = bank({ svar: fornyelseMedNyttRefreshToken }, { svar: kontosvar }, brukskontoensTransaksjoner);
+    const { lager: l, lagret } = lager(tilkobling, koblinger, ["nokkel-brukskonto", "nokkel-sparekonto"]);
+    const resultat = await hentBanksaldoer(b, l, naa);
+
+    const fra = kall.filter((u) => u.includes("/transactions")).map((u) => new URL(u).searchParams.get("fromDate"));
+    expect(fra).toEqual(["2026-11-27", "2026-11-27", "2021-12-27"]);
+    expect(lagret.transaksjoner.map((t) => [t.bankkonto, t.historikk])).toEqual([
+      ["nokkel-brukskonto", false],
+      ["nokkel-sparekonto", false],
+      ["nokkel-kredittkort", true],
+    ]);
+    expect(resultat.transaksjoner).toEqual({ antall: 3, feil: [] });
+    expect(resultat.saldoer).toHaveLength(2);
+  });
+
+  test("en konto der transaksjonene ikke kan hentes, gir en feil uten å stoppe de andre eller saldoene", async () => {
+    const { bank: b } = bank({ svar: fornyelseUtenRefreshToken }, { svar: kontosvar }, (url) =>
+      url.searchParams.get("accountKey") === "nokkel-sparekonto" ? { svar: {}, status: 503 } : brukskontoensTransaksjoner(url),
+    );
+    const { lager: l, lagret } = lager(tilkobling, koblinger);
+    const resultat = await hentBanksaldoer(b, l, naa);
+
+    expect(resultat.transaksjoner).toEqual({
+      antall: 3,
+      feil: ["Transaksjonene på Sparekonto kunne ikke hentes: Banken svarte 503"],
+    });
+    expect(lagret.transaksjoner.map((t) => t.bankkonto)).toEqual(["nokkel-brukskonto", "nokkel-kredittkort"]);
+    expect(resultat.saldoer).toHaveLength(2);
+    expect(resultat.statuser.map((s) => s.melding)).toEqual([null, null]);
   });
 });
