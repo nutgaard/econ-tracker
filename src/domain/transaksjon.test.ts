@@ -53,7 +53,7 @@ describe("transaksjonsvindu", () => {
     expect(transaksjonsvindu({ historikkHentet: true }, "2026-03-15")).toEqual({ fra: "2026-02-13", til: "2026-03-15" });
   });
 
-  test("29. februar fem år tilbake blir 28. februar", () => {
-    expect(transaksjonsvindu({ historikkHentet: false }, "2028-02-29").fra).toBe("2023-02-28");
+  test("29. februar fem år tilbake blir 1. mars, så vinduet aldri går over fem år", () => {
+    expect(transaksjonsvindu({ historikkHentet: false }, "2028-02-29").fra).toBe("2023-03-01");
   });
 });

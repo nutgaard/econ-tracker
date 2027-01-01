@@ -113,22 +113,16 @@ export function lesKonti(json: unknown): Bankkonto[] {
 type Transaksjonssvar = {
   nonUniqueId?: unknown;
   description?: unknown;
+  cleanedDescription?: unknown;
   amount?: unknown;
+  accountCurrency?: unknown;
   date?: unknown;
   typeCode?: unknown;
   currencyCode?: unknown;
   bookingStatus?: unknown;
   remoteAccountName?: unknown;
   remoteAccountNumber?: unknown;
-  merchant?: unknown;
 };
-
-/** Navnet på brukerstedet. Formen på `merchant` er ikke sett i et ekte svar ennå, så både tekst og objekt godtas. */
-function brukersted(merchant: unknown): string | null {
-  if (typeof merchant === "string") return tekst(merchant);
-  if (merchant && typeof merchant === "object") return tekst((merchant as { name?: unknown }).name);
-  return null;
-}
 
 /** De bokførte transaksjonene. Reserverte tas ikke med, de kan endre seg før de bokføres. */
 export function lesTransaksjoner(json: unknown, bankkonto: string): Banktransaksjon[] {
@@ -145,9 +139,11 @@ export function lesTransaksjoner(json: unknown, bankkonto: string): Banktransaks
         bankId: tekst(t.nonUniqueId),
         dato: datoFor(new Date(t.date)),
         belop,
-        valuta: tekst(t.currencyCode) ?? "NOK",
+        // `amount` er i kontoens valuta. `currencyCode` er valutaen kjøpet ble gjort i.
+        valuta: tekst(t.accountCurrency) ?? "NOK",
         tekst: beskrivelse,
-        motpart: brukersted(t.merchant) ?? tekst(t.remoteAccountName),
+        // Banken oppgir ikke brukerstedet for seg. Uten motkonto er den rensede teksten det nærmeste.
+        motpart: tekst(t.remoteAccountName) ?? tekst(t.cleanedDescription),
         motkonto: tekst(t.remoteAccountNumber),
         typekode: tekst(t.typeCode),
       },

@@ -21,6 +21,15 @@ Vi kan ikke stole på at banken leverer kategori, så vi kategoriserer selv. Kat
   - Kontoene kom slik Accounts v5 beskriver dem, med kredittkortet når det ble bedt om. Kredittkortet ble gjeld, og saldoen 0 ble vist som 0.
 - Transaksjonene hentes for alle kontoene i banken, også de som ikke er knyttet til en konto i appen, og bare de bokførte lagres. Nøkkelen er en hash av konto, `nonUniqueId`, dato, beløp og tekst, med et løpenummer for like transaksjoner samme dag. En henting dekker alltid hele dager, så løpenummeret blir det samme neste gang, og lagringen er en upsert på nøkkelen.
 - Første henting etter en innlogging (i callbacken, og ellers i den daglige jobben) tar all historikken: kilde `ALL` fra fem år tilbake, som er det eksporten dekker. Deretter henter den daglige jobben 30 dager bakover, så transaksjoner som bokføres sent, kommer med.
-- Fortsatt uavklart: fortegnet på saldoen til kredittkortet når du skylder noe. Vi antar at den er negativ, og lagrer den som positiv gjeld. Om banken godtar en `fromDate` fem år tilbake, om den deler opp lange svar, og formen på `merchant` (vi leser `merchant.name`, ellers `remoteAccountName`, som motpart) avklares ved første ekte henting av transaksjoner. Det samme gjelder om nøkkelen holder: endrer `description`, `date` eller `nonUniqueId` seg når en transaksjon går fra `RECENT` til `HISTORIC`, blir den lagret to ganger.
+- Funnet ved første ekte henting av transaksjoner (januar 2027):
+  - En `fromDate` fem år tilbake godtas. En dato lenger tilbake gir 400, så fem år er all historikken banken gir, og vinduet går aldri lenger.
+  - Banken deler ikke opp svaret: én henting for fem år ga like mange transaksjoner som én henting per år.
+  - Nøkkelen holder. Den var unik for hver bokførte transaksjon, og en henting av de siste 30 dagene ga bare nøkler som fantes fra før, selv om `source` er `ALL` eller `HISTORIC` for den samme transaksjonen. `nonUniqueId` fantes på alle.
+  - Transaksjonen har ikke `merchant`. Motparten er `remoteAccountName`, og uten den den rensede teksten (`cleanedDescription`). Noen få mangler `description`.
+  - På en NOK-konto hadde noen transaksjoner `currencyCode` EUR, USD og andre, sammen med `currencyAmount` og `accountCurrency`. Vi tolker det slik at `amount` er i kontoens valuta og `currencyCode` er valutaen kjøpet ble gjort i, så valutaen leses fra `accountCurrency`. Beløpene er ikke sammenlignet ennå.
+  - Transaksjonen har også `classificationInput`, som kan være et hint til kategoriseringen.
+  - Banken filtrerer vinduet på en annen dato enn `date`: noen transaksjoner i 30-dagersvinduet har en `date` litt før `fromDate`. Det gjør ingenting, de har samme nøkkel.
+  - Mange kall på kort tid gir 429. Den daglige jobben gjør ett kall per konto, så det er ikke noe problem der.
+- Fortsatt uavklart: fortegnet på saldoen til kredittkortet når du skylder noe. Vi antar at den er negativ, og lagrer den som positiv gjeld. Transaksjonene på kredittkortet er ikke sett ennå (sjekken ble stoppet av 429).
 - Gir banken en egen kategori, kan den brukes som hint til språkmodellen.
 - Bankkonti får kontotype bank og kilden hentet, så de forsvinner som hull i guiden (ADR 0001).

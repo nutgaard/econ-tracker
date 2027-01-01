@@ -50,8 +50,8 @@ const VINDU_DAGER = 30;
 export function transaksjonsvindu({ historikkHentet }: { historikkHentet: boolean }, iDag: string): Periode {
   if (historikkHentet) return hentingsperiode(iDag, VINDU_DAGER);
   const [aar, mnd, dag] = iDag.split("-").map(Number);
-  // 29. februar finnes ikke alle år: siste dag i måneden da.
-  const sisteDag = new Date(Date.UTC(aar - HISTORIKK_AAR, mnd, 0)).getUTCDate();
-  const fra = new Date(Date.UTC(aar - HISTORIKK_AAR, mnd - 1, Math.min(dag, sisteDag)));
+  // Banken avviser en fromDate mer enn fem år tilbake (400). 29. februar et år
+  // uten skuddår blir derfor 1. mars, ikke 28. februar.
+  const fra = new Date(Date.UTC(aar - HISTORIKK_AAR, mnd - 1, dag));
   return { fra: fra.toISOString().slice(0, 10), til: iDag };
 }

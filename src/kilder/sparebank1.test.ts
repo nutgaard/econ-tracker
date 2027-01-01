@@ -152,7 +152,8 @@ describe("hentTransaksjoner", () => {
         belop: -45,
         valuta: "NOK",
         tekst: "*1234 30.11 NOK 45.00 KAFFEBAR SENTRUM",
-        motpart: "Kaffebar",
+        // Uten motkonto er den rensede teksten motparten. Beløpet er i kontoens valuta.
+        motpart: "Kaffebar Sentrum",
         motkonto: null,
         typekode: "VARER",
       },

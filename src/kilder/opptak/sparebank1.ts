@@ -105,9 +105,11 @@ export const kontosvar = {
 };
 
 /**
- * Transaksjonene på brukskontoen (Transactions v1, TransactionDTO). `date` er
- * millisekunder i UTC: det første kjøpet er 1. desember i norsk tid. Den siste
- * er reservert og skal ikke lagres.
+ * Transaksjonene på brukskontoen (Transactions v1), med feltene slik de kom ved
+ * første ekte henting. `date` er millisekunder i UTC: det første kjøpet er
+ * 1. desember i norsk tid, gjort i euro. `amount` er i kontoens valuta, og
+ * `currencyCode` er valutaen kjøpet ble gjort i. Den siste er reservert og
+ * skal ikke lagres.
  */
 export const transaksjonssvar = {
   errors: [],
@@ -120,12 +122,13 @@ export const transaksjonssvar = {
       accountName: "Brukskonto",
       accountKey: "nokkel-brukskonto",
       amount: -45,
+      currencyAmount: -4,
+      accountCurrency: "NOK",
       date: Date.UTC(2026, 10, 30, 23, 30),
       typeCode: "VARER",
       typeText: "Varekjøp",
-      currencyCode: "NOK",
+      currencyCode: "EUR",
       bookingStatus: "BOOKED",
-      merchant: { name: "Kaffebar" },
       mcc: "5814",
       source: "HISTORIC",
     },
@@ -136,6 +139,7 @@ export const transaksjonssvar = {
       cleanedDescription: "Lønn",
       accountKey: "nokkel-brukskonto",
       amount: 30000,
+      accountCurrency: "NOK",
       date: Date.UTC(2026, 11, 15, 12, 0),
       typeCode: "LØNN",
       typeText: "Lønn",
@@ -151,6 +155,7 @@ export const transaksjonssvar = {
       description: "Overføring",
       accountKey: "nokkel-brukskonto",
       amount: -1000,
+      accountCurrency: "NOK",
       date: Date.UTC(2026, 11, 16, 8, 0),
       currencyCode: "NOK",
       bookingStatus: "BOOKED",
