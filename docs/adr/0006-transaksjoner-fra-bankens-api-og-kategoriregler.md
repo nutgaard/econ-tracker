@@ -26,10 +26,11 @@ Vi kan ikke stole på at banken leverer kategori, så vi kategoriserer selv. Kat
   - Banken deler ikke opp svaret: én henting for fem år ga like mange transaksjoner som én henting per år.
   - Nøkkelen holder. Den var unik for hver bokførte transaksjon, og en henting av de siste 30 dagene ga bare nøkler som fantes fra før, selv om `source` er `ALL` eller `HISTORIC` for den samme transaksjonen. `nonUniqueId` fantes på alle.
   - Transaksjonen har ikke `merchant`. Motparten er `remoteAccountName`, og uten den den rensede teksten (`cleanedDescription`). Noen få mangler `description`.
-  - På en NOK-konto hadde noen transaksjoner `currencyCode` EUR, USD og andre, sammen med `currencyAmount` og `accountCurrency`. Vi tolker det slik at `amount` er i kontoens valuta og `currencyCode` er valutaen kjøpet ble gjort i, så valutaen leses fra `accountCurrency`. Beløpene er ikke sammenlignet ennå.
+  - `amount` er i kontoens valuta (`accountCurrency`), også for kjøp i utlandet. `currencyCode` er valutaen kjøpet ble gjort i, med beløpet i `currencyAmount`. Sammenlignet på kjøp i EUR og USD: `amount` var beløpet i NOK etter kurs.
   - Transaksjonen har også `classificationInput`, som kan være et hint til kategoriseringen.
   - Banken filtrerer vinduet på en annen dato enn `date`: noen transaksjoner i 30-dagersvinduet har en `date` litt før `fromDate`. Det gjør ingenting, de har samme nøkkel.
   - Mange kall på kort tid gir 429. Den daglige jobben gjør ett kall per konto, så det er ikke noe problem der.
-- Fortsatt uavklart: fortegnet på saldoen til kredittkortet når du skylder noe. Vi antar at den er negativ, og lagrer den som positiv gjeld. Transaksjonene på kredittkortet er ikke sett ennå (sjekken ble stoppet av 429).
+  - Kredittkortet har de samme feltene, pluss `creditCardIdentifiers` og `mccGroup`. Kjøp er negative og innbetalinger positive, nøklene var unike, og alle transaksjonene fikk en motpart.
+- Fortsatt uavklart: fortegnet på saldoen til kredittkortet når du skylder noe. Saldoen var 0 da vi sjekket. Vi antar at den er negativ, og lagrer den som positiv gjeld.
 - Gir banken en egen kategori, kan den brukes som hint til språkmodellen.
 - Bankkonti får kontotype bank og kilden hentet, så de forsvinner som hull i guiden (ADR 0001).
