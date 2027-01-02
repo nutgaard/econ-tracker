@@ -7,11 +7,13 @@ import {
   banklager,
   hentBankkontoer,
   hentTilkoblingsutlop,
+  hentTransaksjonerForMaaned,
   knyttBankkonto,
   kobleFraBankkonto,
   opprettKontoFraBankkonto,
 } from "./bank";
-import { banktilkobling, konto } from "./schema";
+import { medNokler, type Banktransaksjon } from "@/domain/transaksjon";
+import { banktilkobling, banktransaksjon, konto } from "./schema";
 
 const nokkel = lesNokkel(randomBytes(32).toString("base64"));
 const lager = banklager(nokkel);
@@ -115,5 +117,64 @@ describe("bank i databasen", () => {
     await opprettKontoFraBankkonto("brukskonto");
     await db.update(konto).set({ avsluttet: "2026-12-01" });
     expect(await lager.hentKoblinger()).toEqual([]);
+  });
+
+  describe("transaksjoner", () => {
+    const kjop: Banktransaksjon = {
+      bankkonto: "brukskonto",
+      bankId: "ref-1",
+      dato: "2026-12-01",
+      belop: -45.5,
+      valuta: "NOK",
+      tekst: "KAFFEBAR",
+      motpart: "Kaffebar",
+      motkonto: null,
+      typekode: "VARER",
+    };
+    const lonn: Banktransaksjon = { ...kjop, bankId: "ref-2", dato: "2026-11-30", belop: 30000, tekst: "Lønn", motpart: "Arbeidsgiver AS" };
+
+    test("en ny henting av de samme transaksjonene gir ingen duplikater, men oppdaterer dem", async () => {
+      await lager.lagreBankkontoer([brukskonto]);
+      await lager.lagreTransaksjoner("brukskonto", medNokler([kjop, lonn]), { historikk: true });
+      await lager.lagreTransaksjoner("brukskonto", medNokler([{ ...kjop, motpart: "Kaffebar AS" }]), { historikk: false });
+
+      const rader = await db.select().from(banktransaksjon);
+      expect(rader).toHaveLength(2);
+      expect(rader.find((r) => r.tekst === "KAFFEBAR")?.motpart).toBe("Kaffebar AS");
+    });
+
+    test("historikken merkes som hentet, og en ny innlogging glemmer det", async () => {
+      await lager.lagreBankkontoer([brukskonto, kredittkort]);
+      expect(await lager.hentHistorikkHentet()).toEqual(new Set());
+
+      await lager.lagreTransaksjoner("brukskonto", medNokler([kjop]), { historikk: true });
+      await lager.lagreTransaksjoner("kort", [], { historikk: false });
+      expect(await lager.hentHistorikkHentet()).toEqual(new Set(["brukskonto"]));
+
+      await lager.glemHistorikk();
+      expect(await lager.hentHistorikkHentet()).toEqual(new Set());
+      // Transaksjonene blir stående, og neste henting legger seg oppå dem.
+      await lager.lagreTransaksjoner("brukskonto", medNokler([kjop, lonn]), { historikk: true });
+      expect(await db.select().from(banktransaksjon)).toHaveLength(2);
+      expect(await lager.hentHistorikkHentet()).toEqual(new Set(["brukskonto"]));
+    });
+
+    test("transaksjonene for en måned, nyeste først, med navnet på kontoen i appen når den er knyttet", async () => {
+      await lager.lagreBankkontoer([brukskonto, kredittkort]);
+      await opprettKontoFraBankkonto("brukskonto");
+      await db.update(konto).set({ navn: "Min brukskonto" });
+      const senere = { ...kjop, dato: "2026-12-20", belop: -100 };
+      await lager.lagreTransaksjoner("brukskonto", medNokler([kjop, lonn, senere]), { historikk: true });
+      await lager.lagreTransaksjoner("kort", medNokler([{ ...kjop, bankkonto: "kort", dato: "2026-12-10" }]), { historikk: true });
+
+      const desember = await hentTransaksjonerForMaaned("2026-12");
+      expect(desember.map((t) => [t.dato, t.belop, t.konto])).toEqual([
+        ["2026-12-20", -100, "Min brukskonto"],
+        ["2026-12-10", -45.5, "Kredittkort"],
+        ["2026-12-01", -45.5, "Min brukskonto"],
+      ]);
+      expect(desember[0]).toMatchObject({ motpart: "Kaffebar", tekst: "KAFFEBAR", valuta: "NOK" });
+      expect(await hentTransaksjonerForMaaned("2026-11")).toHaveLength(1);
+    });
   });
 });

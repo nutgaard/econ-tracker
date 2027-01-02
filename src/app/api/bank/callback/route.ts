@@ -9,6 +9,8 @@ import { kobleTilBanken } from "@/kilder/bankhenting";
 import { TILSTANDSKAPSEL } from "../tilstand";
 
 export const dynamic = "force-dynamic";
+// Hele historikken med transaksjoner hentes før eieren sendes tilbake.
+export const maxDuration = 300;
 
 async function koble(request: Request): Promise<Bankfeilkode | null> {
   const kapsler = await cookies();
@@ -25,9 +27,9 @@ async function koble(request: Request): Promise<Bankfeilkode | null> {
   const adapter = bankadapter(henterMedTidsavbrudd, process.env);
   if (adapter.type === "feil") return "oppsett";
   try {
-    const kontofeil = await kobleTilBanken(lest, adapter.bank, banklager(adapter.nokkel), new Date());
-    // Koblingen er gjort. Kontoene kommer med den daglige jobben.
-    if (kontofeil) console.error(`Kontoene i banken kunne ikke hentes etter koblingen: ${kontofeil}`);
+    const feil = await kobleTilBanken(lest, adapter.bank, banklager(adapter.nokkel), new Date());
+    // Koblingen er gjort. Det som mangler, kommer med den daglige jobben.
+    for (const melding of feil) console.error(`Henting etter koblingen til banken feilet: ${melding}`);
     return null;
   } catch (grunn) {
     // Meldingen fra adapteren inneholder aldri tokenet eller svaret fra banken.
@@ -38,7 +40,8 @@ async function koble(request: Request): Promise<Bankfeilkode | null> {
 
 /**
  * Banken sender eieren hit etter BankID-innloggingen (SB1_REDIRECT_URI). Koden
- * byttes mot tokenene, og refresh tokenet lagres kryptert.
+ * byttes mot tokenene, og refresh tokenet lagres kryptert. Kontoene og all
+ * historikken med transaksjoner hentes med en gang.
  */
 export async function GET(request: Request) {
   await requireUser();

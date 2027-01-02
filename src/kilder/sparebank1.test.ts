@@ -4,6 +4,7 @@ import {
   fornyelseUtenRefreshToken,
   kontosvar,
   tokensvar,
+  transaksjonssvar,
   ugyldigGrant,
 } from "./opptak/sparebank1";
 import { autorisasjonsadresse, BanktilgangUgyldig, sparebank1 } from "./sparebank1";
@@ -134,5 +135,71 @@ describe("hentKonti", () => {
   test("et svar uten kontoliste kaster", async () => {
     const { bank } = opptak({ noe: "annet" });
     await expect(bank.hentKonti("tilgang-2")).rejects.toThrow(/kontoer/);
+  });
+});
+
+describe("hentTransaksjoner", () => {
+  const vindu = { fra: "2026-11-17", til: "2026-12-17" };
+
+  test("henter transaksjonene på kontoen i vinduet og leser de bokførte", async () => {
+    const { kall, bank } = opptak(transaksjonssvar);
+    expect(await bank.hentTransaksjoner("tilgang-2", "nokkel-brukskonto", vindu)).toEqual([
+      {
+        bankkonto: "nokkel-brukskonto",
+        bankId: "ref-1",
+        // 23:30 UTC 30. november er 1. desember i Norge.
+        dato: "2026-12-01",
+        belop: -45,
+        valuta: "NOK",
+        tekst: "*1234 30.11 NOK 45.00 KAFFEBAR SENTRUM",
+        // Uten motkonto er den rensede teksten motparten. Beløpet er i kontoens valuta.
+        motpart: "Kaffebar Sentrum",
+        motkonto: null,
+        typekode: "VARER",
+      },
+      {
+        bankkonto: "nokkel-brukskonto",
+        bankId: "ref-2",
+        dato: "2026-12-15",
+        belop: 30000,
+        valuta: "NOK",
+        tekst: "Lønn",
+        motpart: "Arbeidsgiver AS",
+        motkonto: "kontonummer-5",
+        typekode: "LØNN",
+      },
+      {
+        bankkonto: "nokkel-brukskonto",
+        bankId: "ref-3",
+        dato: "2026-12-16",
+        belop: -1000,
+        valuta: "NOK",
+        tekst: "Overføring",
+        motpart: null,
+        motkonto: null,
+        typekode: null,
+      },
+    ]);
+    const url = new URL(kall[0].url);
+    expect(url.origin + url.pathname).toBe("https://api.sparebank1.no/personal/banking/transactions");
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      accountKey: "nokkel-brukskonto",
+      fromDate: "2026-11-17",
+      toDate: "2026-12-17",
+      source: "ALL",
+    });
+    const headers = new Headers(kall[0].init?.headers);
+    expect(headers.get("authorization")).toBe("Bearer tilgang-2");
+    expect(headers.get("accept")).toContain("application/vnd.sparebank1.v1+json");
+  });
+
+  test("et avvist tilgangstoken gir BanktilgangUgyldig", async () => {
+    const { bank } = opptak({}, 401);
+    await expect(bank.hentTransaksjoner("gammel", "nokkel-brukskonto", vindu)).rejects.toBeInstanceOf(BanktilgangUgyldig);
+  });
+
+  test("et svar uten transaksjonsliste kaster", async () => {
+    const { bank } = opptak({ noe: "annet" });
+    await expect(bank.hentTransaksjoner("tilgang-2", "nokkel-brukskonto", vindu)).rejects.toThrow(/transaksjoner/);
   });
 });

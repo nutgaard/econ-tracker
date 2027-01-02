@@ -85,6 +85,13 @@
       "when": 1798379352454,
       "tag": "0011_bank",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798722985960,
+      "tag": "0012_banktransaksjon",
+      "breakpoints": true
     }
   ]
 }
