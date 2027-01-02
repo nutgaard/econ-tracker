@@ -26,6 +26,7 @@ Vi kan ikke stole på at banken leverer kategori, så vi kategoriserer selv. Kat
   - Banken deler ikke opp svaret: én henting for fem år ga like mange transaksjoner som én henting per år.
   - Nøkkelen holder. Den var unik for hver bokførte transaksjon, og en henting av de siste 30 dagene ga bare nøkler som fantes fra før, selv om `source` er `ALL` eller `HISTORIC` for den samme transaksjonen. `nonUniqueId` fantes på alle.
   - Transaksjonen har ikke `merchant`. Motparten er `remoteAccountName`, og uten den den rensede teksten (`cleanedDescription`). Noen få mangler `description`.
+  - `remoteAccountName` bruker den gamle 7-bits norske kodingen (ISO 646-NO), der `[`, `\` og `]` står for Æ, Ø og Å. Den gjøres om når motparten leses. `description` er rå tekst med kortnummer, dato og kurs, og den inngår i nøkkelen. Fanen viser `cleanedDescription` når den finnes.
   - `amount` er i kontoens valuta (`accountCurrency`), også for kjøp i utlandet. `currencyCode` er valutaen kjøpet ble gjort i, med beløpet i `currencyAmount`. Sammenlignet på kjøp i EUR og USD: `amount` var beløpet i NOK etter kurs.
   - Transaksjonen har også `classificationInput`, som kan være et hint til kategoriseringen.
   - Banken filtrerer vinduet på en annen dato enn `date`: noen transaksjoner i 30-dagersvinduet har en `date` litt før `fromDate`. Det gjør ingenting, de har samme nøkkel.

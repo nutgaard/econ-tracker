@@ -145,7 +145,8 @@ export const transaksjonssvar = {
       typeText: "Lønn",
       currencyCode: "NOK",
       bookingStatus: "BOOKED",
-      remoteAccountName: "Arbeidsgiver AS",
+      // Motkontoens navn kommer med den gamle 7-bits norske kodingen: ] er Å og \ er Ø.
+      remoteAccountName: "ARBEIDSGIVER P] SJ\\EN AS",
       remoteAccountNumber: "kontonummer-5",
       source: "RECENT",
     },

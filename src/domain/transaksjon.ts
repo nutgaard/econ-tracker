@@ -14,7 +14,10 @@ export type Banktransaksjon = {
   dato: string;
   belop: number;
   valuta: string;
+  /** Bankens rå tekst. Inngår i nøkkelen, så den må være den samme ved hver henting. */
   tekst: string;
+  /** Bankens rensede tekst, uten kortnummer, dato og kurs. Den vises når den finnes. */
+  renTekst: string | null;
   motpart: string | null;
   /** Kontonummeret til motparten, når banken oppgir det. Gis aldri til en språkmodell. */
   motkonto: string | null;

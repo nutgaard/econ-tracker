@@ -92,6 +92,13 @@
       "when": 1798722985960,
       "tag": "0012_banktransaksjon",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798910801761,
+      "tag": "0013_ren_tekst",
+      "breakpoints": true
     }
   ]
 }

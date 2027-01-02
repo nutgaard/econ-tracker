@@ -8,6 +8,7 @@ const kaffe: Banktransaksjon = {
   belop: -45,
   valuta: "NOK",
   tekst: "KAFFEBAR",
+  renTekst: "Kaffebar",
   motpart: "Kaffebar",
   motkonto: null,
   typekode: "VARER",

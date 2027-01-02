@@ -305,7 +305,10 @@ export const banktransaksjon = pgTable(
     /** Negativt når penger går ut av kontoen. */
     belop: numeric("belop", { precision: 16, scale: 2, mode: "number" }).notNull(),
     valuta: text("valuta").notNull(),
+    /** Bankens rå tekst. Inngår i nøkkelen. */
     tekst: text("tekst").notNull(),
+    /** Bankens rensede tekst, som vises når den finnes. */
+    renTekst: text("ren_tekst"),
     motpart: text("motpart"),
     /** Kontonummeret til motparten. Gis aldri til en språkmodell. */
     motkonto: text("motkonto"),
