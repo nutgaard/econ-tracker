@@ -127,6 +127,7 @@ describe("bank i databasen", () => {
       belop: -45.5,
       valuta: "NOK",
       tekst: "KAFFEBAR",
+      renTekst: "Kaffebar",
       motpart: "Kaffebar",
       motkonto: null,
       typekode: "VARER",
@@ -141,6 +142,17 @@ describe("bank i databasen", () => {
       const rader = await db.select().from(banktransaksjon);
       expect(rader).toHaveLength(2);
       expect(rader.find((r) => r.tekst === "KAFFEBAR")?.motpart).toBe("Kaffebar AS");
+    });
+
+    test("uten renset tekst vises bankens rå tekst, og en ny henting fyller inn den rensede", async () => {
+      await lager.lagreBankkontoer([brukskonto]);
+      await lager.lagreTransaksjoner("brukskonto", medNokler([{ ...kjop, renTekst: null, motpart: "KV[RNERBY" }]), {
+        historikk: true,
+      });
+      expect((await hentTransaksjonerForMaaned("2026-12"))[0].tekst).toBe("KAFFEBAR");
+
+      await lager.lagreTransaksjoner("brukskonto", medNokler([{ ...kjop, motpart: "KVÆRNERBY" }]), { historikk: true });
+      expect(await hentTransaksjonerForMaaned("2026-12")).toMatchObject([{ tekst: "Kaffebar", motpart: "KVÆRNERBY" }]);
     });
 
     test("historikken merkes som hentet, og en ny innlogging glemmer det", async () => {
@@ -173,7 +185,8 @@ describe("bank i databasen", () => {
         ["2026-12-10", -45.5, "Kredittkort"],
         ["2026-12-01", -45.5, "Min brukskonto"],
       ]);
-      expect(desember[0]).toMatchObject({ motpart: "Kaffebar", tekst: "KAFFEBAR", valuta: "NOK" });
+      // Den rensede teksten vises når banken har den.
+      expect(desember[0]).toMatchObject({ motpart: "Kaffebar", tekst: "Kaffebar", valuta: "NOK" });
       expect(await hentTransaksjonerForMaaned("2026-11")).toHaveLength(1);
     });
   });

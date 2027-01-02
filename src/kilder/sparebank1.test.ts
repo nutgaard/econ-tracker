@@ -7,7 +7,7 @@ import {
   transaksjonssvar,
   ugyldigGrant,
 } from "./opptak/sparebank1";
-import { autorisasjonsadresse, BanktilgangUgyldig, sparebank1 } from "./sparebank1";
+import { autorisasjonsadresse, BanktilgangUgyldig, fraNorsk7bit, sparebank1 } from "./sparebank1";
 
 const oppsett = {
   clientId: "klient-id",
@@ -152,6 +152,7 @@ describe("hentTransaksjoner", () => {
         belop: -45,
         valuta: "NOK",
         tekst: "*1234 30.11 NOK 45.00 KAFFEBAR SENTRUM",
+        renTekst: "Kaffebar Sentrum",
         // Uten motkonto er den rensede teksten motparten. Beløpet er i kontoens valuta.
         motpart: "Kaffebar Sentrum",
         motkonto: null,
@@ -164,7 +165,8 @@ describe("hentTransaksjoner", () => {
         belop: 30000,
         valuta: "NOK",
         tekst: "Lønn",
-        motpart: "Arbeidsgiver AS",
+        renTekst: "Lønn",
+        motpart: "ARBEIDSGIVER PÅ SJØEN AS",
         motkonto: "kontonummer-5",
         typekode: "LØNN",
       },
@@ -175,6 +177,7 @@ describe("hentTransaksjoner", () => {
         belop: -1000,
         valuta: "NOK",
         tekst: "Overføring",
+        renTekst: null,
         motpart: null,
         motkonto: null,
         typekode: null,
@@ -201,5 +204,15 @@ describe("hentTransaksjoner", () => {
   test("et svar uten transaksjonsliste kaster", async () => {
     const { bank } = opptak({ noe: "annet" });
     await expect(bank.hentTransaksjoner("tilgang-2", "nokkel-brukskonto", vindu)).rejects.toThrow(/transaksjoner/);
+  });
+});
+
+describe("fraNorsk7bit", () => {
+  test("gjør om den gamle 7-bits norske kodingen til æ, ø og å", () => {
+    expect(fraNorsk7bit("KV[RNERBY \\STRE ]SEN bl{b|r p}")).toBe("KVÆRNERBY ØSTRE ÅSEN blæbør på");
+  });
+
+  test("tekst med ekte æ, ø og å er uendret", () => {
+    expect(fraNorsk7bit("Kværnerby Østre Åsen")).toBe("Kværnerby Østre Åsen");
   });
 });

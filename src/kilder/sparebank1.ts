@@ -124,6 +124,21 @@ type Transaksjonssvar = {
   remoteAccountNumber?: unknown;
 };
 
+const NORSK_7BIT: Record<string, string> = { "[": "Æ", "\\": "Ø", "]": "Å", "{": "æ", "|": "ø", "}": "å" };
+
+/**
+ * Den gamle 7-bits norske kodingen (ISO 646-NO), der [ \ ] { | } står for
+ * Æ Ø Å æ ø å. Banken bruker den i navnet på motkontoen.
+ */
+export function fraNorsk7bit(verdi: string): string {
+  return verdi.replace(/[[\\\]{|}]/g, (tegn) => NORSK_7BIT[tegn]);
+}
+
+function lesMotpart(verdi: unknown): string | null {
+  const navn = tekst(verdi);
+  return navn && fraNorsk7bit(navn);
+}
+
 /** De bokførte transaksjonene. Reserverte tas ikke med, de kan endre seg før de bokføres. */
 export function lesTransaksjoner(json: unknown, bankkonto: string): Banktransaksjon[] {
   const transaksjoner = (json as { transactions?: unknown }).transactions;
@@ -142,8 +157,9 @@ export function lesTransaksjoner(json: unknown, bankkonto: string): Banktransaks
         // `amount` er i kontoens valuta. `currencyCode` er valutaen kjøpet ble gjort i.
         valuta: tekst(t.accountCurrency) ?? "NOK",
         tekst: beskrivelse,
+        renTekst: tekst(t.cleanedDescription),
         // Banken oppgir ikke brukerstedet for seg. Uten motkonto er den rensede teksten det nærmeste.
-        motpart: tekst(t.remoteAccountName) ?? tekst(t.cleanedDescription),
+        motpart: lesMotpart(t.remoteAccountName) ?? tekst(t.cleanedDescription),
         motkonto: tekst(t.remoteAccountNumber),
         typekode: tekst(t.typeCode),
       },

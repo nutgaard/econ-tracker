@@ -72,6 +72,7 @@ async function lagreTransaksjoner(
       belop: t.belop,
       valuta: t.valuta,
       tekst: t.tekst,
+      renTekst: t.renTekst,
       motpart: t.motpart,
       motkonto: t.motkonto,
       typekode: t.typekode,
@@ -83,6 +84,7 @@ async function lagreTransaksjoner(
         target: banktransaksjon.nokkel,
         set: {
           valuta: sql`excluded.valuta`,
+          renTekst: sql`excluded.ren_tekst`,
           motpart: sql`excluded.motpart`,
           motkonto: sql`excluded.motkonto`,
           typekode: sql`excluded.typekode`,
@@ -97,6 +99,7 @@ export type Transaksjonsrad = {
   nokkel: string;
   dato: string;
   motpart: string | null;
+  /** Den rensede teksten når banken har den, ellers den rå. */
   tekst: string;
   belop: number;
   valuta: string;
@@ -111,7 +114,7 @@ export async function hentTransaksjonerForMaaned(maaned: Maaned): Promise<Transa
       nokkel: banktransaksjon.nokkel,
       dato: banktransaksjon.dato,
       motpart: banktransaksjon.motpart,
-      tekst: banktransaksjon.tekst,
+      tekst: sql<string>`coalesce(${banktransaksjon.renTekst}, ${banktransaksjon.tekst})`,
       belop: banktransaksjon.belop,
       valuta: banktransaksjon.valuta,
       konto: sql<string>`coalesce(${konto.navn}, ${bankkonto.navn})`,
